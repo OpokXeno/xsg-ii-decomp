@@ -4,7 +4,7 @@ This page is the byte-level reference for the files that carry the letters
 and the words of Xenosaga Episode II. It covers the two font files
 `font0.us` and `font1.us`, the picture sheets that the menus and windows cut
 their frames, icons and button pictures from, the character encoding as it is
-really found in the game data, every control code and inline command that
+found in the game data, every control code and inline command that
 occurs in the shipped text, and the plain text files of the G.S. Campaign and
 segment address screens.
 
@@ -95,8 +95,8 @@ message windows, which format, wrap and reveal it.
 
 The third source is the string library of a battle script,
 `model\map\en\E2_*.sbl`. Its strings are shown by the battle text layer of
-`src/main/text_marker.c`, which knows page markers and picture codes that
-the message windows do not know.
+`src/main/text_marker.c`, which handles page markers and picture codes that
+the message windows do not handle.
 
 The fourth source is the menu. All of its strings come from the three `.txd`
 tables of the directory `yosikawa\`. The fifth source is the group of tagged
@@ -369,8 +369,8 @@ uses.
 
 `xglFontGetGlyphIndex` turns an EUC code into a glyph index, and glyph `n`
 sits in column `n & 31` and row `n >> 5` of its sheet. The first twelve rows
-of sheet 1 hold the indexes 0 to 383. The decoded sheet shows what they
-really are.
+of sheet 1 hold the indexes 0 to 383. The decoded sheet shows which
+pictures they hold.
 
 | Indexes | Row | Reached by | Pictures |
 | --- | --- | --- | --- |
@@ -496,7 +496,7 @@ flowchart TD
 ## Markup found in the game text
 
 The font module and the layers above it understand many markers. The game
-data uses only a part of them. This section lists what really occurs in the
+data uses only a part of them. This section lists what occurs in the
 data files, with counts for one disc (the text files of group 00 are the
 same on both discs).
 
@@ -609,7 +609,7 @@ battle scripts never use the form.
 ### Button tags
 
 A button name in angle brackets inside dialogue is replaced by a picture
-from `omiya\botan.xtx`. The table `textTagGlyphNames` knows five names.
+from `omiya\botan.xtx`. The table `textTagGlyphNames` has five names.
 
 | Tag | Bytes | Count in `cf\en` | Picture |
 | --- | --- | --- | --- |
@@ -713,8 +713,8 @@ and no line starts with `#`.
 A string library is an SB image with the magic `SBL `. Its header and its
 link to the script are described in
 [The SB virtual machine](../scripting/sb-vm.md#the-library-image) and
-[Scripts and archives](scripts-and-archives.md). The part that matters for
-the text is small, and it was checked on all 465 libraries of each disc.
+[Scripts and archives](scripts-and-archives.md). Only a few fields matter for
+the text, and they were checked on all 465 libraries of each disc.
 
 | Offset | Size | Meaning | Observed |
 | --- | --- | --- | --- |
@@ -827,7 +827,7 @@ file, from `Old Miltia` to `SC Domain (Winter)`. Two entries use `A6 B8` for
 
 A few strings of `MainMenu.txd` are Japanese leftovers in EUC-JP, for
 example string 399. With the Western font files they would be drawn as
-unrelated Latin characters, so they are certainly never shown.
+unrelated Latin characters, so they are probably never shown.
 
 ## Tagged text files
 
@@ -901,7 +901,7 @@ The header lines, the braces, the tabs and anything else between the texts
 are therefore never read. Only the order of the tags matters. `Treasure.txt`
 makes use of this: in front of every tag it carries a ruler line of digits,
 `0102030405060708` and so on, which helped the writer to count the columns
-of the narrow list. The reader steps over the rulers without noticing them.
+of the narrow list. The search passes over the rulers.
 
 ```mermaid
 stateDiagram-v2
@@ -1115,7 +1115,7 @@ set with one transfer of 80 by 96 pixels of 32 bits (30,720 bytes of pixel
 data, 30,800 bytes in all). `talkWindowDrawFrame` in
 `src/main/talk_script.c` draws a window from it.
 
-The sheet is not used as one picture. It is a collection of small 8-bit
+The sheet is a collection of small 8-bit
 textures of 32 by 32 texels, each addressed by its own block offset, plus
 six colour tables. The table `talkWindowPieces` names for every piece of a
 frame the block offset of its texture and of its colour table. In GS memory
@@ -1270,12 +1270,12 @@ named after a language code, and by the file suffix `.us`.
 The directory name is the language code that `xglGetLanguageCode` returns,
 see [Fonts and text drawing](../libraries/fonts-and-text.md#language-handling).
 The code builds a path such as `cf\xx\scNNNN.sbl` and replaces `xx`. The
-function knows nine codes, but `en` is the only directory that exists on
+function accepts nine codes, but `en` is the only directory that exists on
 either disc. There is no `jp` directory and no other language.
 
 The split is strict for the scripts. A script image `cf\scNNNN.sb` contains
 no display text at all, and each of the 352 scripts has exactly one library
-in `cf\en`. A release in another language would only have had to add a
+in `cf\en`. A release in another language could add a
 second directory. The strings of the two groups are identical on both
 discs: all 465 libraries of disc 1 are byte for byte the libraries of disc
 2.
@@ -1301,8 +1301,8 @@ flowchart LR
 
 The caption files `movie\en\*.txt` are plain text with LF line ends. Their
 format belongs to
-[Movies, images and icons](movies-images-and-icons.md). Their encoding is
-of interest here, because it shows the conventions of this page once more.
+[Movies, images and icons](movies-images-and-icons.md). Their encoding follows
+the conventions of this page.
 
 Every file starts with the same comment block in Japanese EUC-JP, lines
 that begin with `;`. It is the instruction sheet of the format, left in by

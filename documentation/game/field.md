@@ -181,8 +181,8 @@ arguments in [Events](../scripting/events.md).
 
 The name `CONTROL_MAP_LOADED` comes from the ladder code, which also tests bit
 `0x20`. The code that sets the bit is the map load callback, and the code
-that clears it is the frame counter in `DispMapObject`, so its real meaning
-is "the map was loaded less than two frames ago".
+that clears it is the frame counter in `DispMapObject`, so the bit means
+"the map was loaded less than two frames ago".
 
 ## Starting a session
 
@@ -453,7 +453,7 @@ Around the main menu and the save screen the loop calls
 `resResetScriptState`, saves the camera records with `GameCameraStateSave`,
 mutes the sound with `soundSetMuted(1)`, and undoes both afterwards with
 `soundSetMuted(0)` and `GameCameraStateRestore`, so the camera comes back
-exactly as it was.
+as it was.
 
 ### The time panel
 
@@ -736,7 +736,7 @@ push and a speed factor that a script has set. Otherwise the slope only
 speeds the player up or slows it down along its own direction, by one of the
 four table factors.
 
-Gravity is simple. When the floor is higher than the actor, or the actor
+When the floor is higher than the actor, or the actor
 rests within the height tolerance of its probe, it is put on the floor and
 its vertical speed becomes 0. Otherwise it falls, and the vertical speed
 changes by -0.011 per frame. When `UnduCheck` finds no floor at all (-1000),
@@ -1052,8 +1052,7 @@ again.
   record is set to -1.
 
 The map, the collision mesh and the record kinds are the subject of
-[Maps and units](map-and-units.md). The two functions the frame loop calls
-are summarised here.
+[Maps and units](map-and-units.md).
 
 `DispMapObject` is the per-frame pass over all 256 records. It first counts
 the two "just loaded" control bits down. Then, for each used record, it
@@ -1091,8 +1090,7 @@ described in [The pxy model library](../libraries/pxy.md).
 The field camera does not build view matrices itself. It writes a position,
 a look-at point, a roll and a field of view into a studio camera, and the
 studio camera turns them into matrices. Studios belong to the xgl library
-and are described in full in [xgl](../libraries/xgl.md). The field needs the
-following from them.
+and are described in full in [xgl](../libraries/xgl.md).
 
 `src/main/xgl_studio.c` keeps four studios of `0x3180` bytes each. A studio
 holds a light block and eight `XglCamera` objects. `xglStudioChange(n)`
@@ -1454,9 +1452,8 @@ function notes whether the look-at point moved by more than 0.1 on any
 axis, which `cameraCommitSlots` uses to decide whether a look-at transition
 is needed at all.
 
-The effect is a camera that follows its target only up to a point. A fixed
-camera with yaw limits turns with the player until the limit and then lets
-the player walk out of the centre of the picture.
+A fixed camera with yaw limits turns with the player until the limit and
+then lets the player walk out of the centre of the picture.
 
 ### Slots and transitions
 
@@ -1706,9 +1703,9 @@ writes 1 to actuator byte 0 and counts the hold down. While
 `vibrationEnd + (vibrationStart - vibrationEnd) * framesLeft /
 framesTotal` to actuator byte 1 and counts the frames down. On the first
 frame the factor is 1, so the ramp starts at `vibrationStart` and moves
-towards `vibrationEnd`. The order of the arguments in the calls shows the
-intent: `Vibration_Set_Strong(255, 32, 30)` is a hit that starts at full
-strength and dies away over one second.
+towards `vibrationEnd`. From its arguments, `Vibration_Set_Strong(255, 32,
+30)` looks like a hit that starts at full strength and dies away over one
+second.
 
 ```mermaid
 flowchart LR
@@ -1722,7 +1719,7 @@ flowchart LR
     L --> P
 ```
 
-The callers are few.
+Five places call these functions.
 
 | Caller | Call | When |
 | --- | --- | --- |
@@ -1778,8 +1775,8 @@ a quarter of its size into that area.
 `GameSnapShotCheck` is the function the game loops call to take a
 screenshot on a button press. In this build it is empty. `pauseStart`, the
 battle loop and two debug programs still call it every frame. No caller of
-the other snapshot functions is left in the game, so the snapshot code is a
-development feature that was switched off for release. The pictures of the
+the other snapshot functions is left in the game, so the snapshot code was probably
+a development feature that was switched off for release. The pictures of the
 save files are made by the save code (see
 [Save data](../architecture/save-data.md)).
 

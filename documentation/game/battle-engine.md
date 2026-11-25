@@ -8,11 +8,7 @@ through a list of commands, a loader that reads every file a battle needs into
 a heap of its own, a HUD made of sliding panels, and a set of helpers that
 build GS packets for 2D and 3D primitives.
 
-This page describes that engine from the bottom up. It starts with the object
-tables and the order in which they run each frame, goes on to the unit object
-and its commands, then to loading and memory, and ends with the HUD pieces, the
-graphics helpers and the sound helpers. The overlay is loaded at `0x00A80000`.
-It also holds the [SB virtual machine](../scripting/sb-vm.md) that runs the
+The overlay is loaded at `0x00A80000`. It also holds the [SB virtual machine](../scripting/sb-vm.md) that runs the
 battle scripts, and the [battle effects](battle-effects.md).
 
 Many names in the engine are abbreviations kept from the original code: `obj`
@@ -183,7 +179,7 @@ the frame.
 5. `dataObjUpdateAll`: the battle cursor.
 6. `objSlotRunUpdate`: the HUD and the other objects.
 
-The order matters in one way. A scene step that issues a command to a unit
+A scene step that issues a command to a unit
 does so before the unit sweep of the same frame, and a fade task started by a
 unit command first steps in the next frame, because the task sweep has already
 run.
@@ -228,7 +224,7 @@ sequenceDiagram
 ## The step stack
 
 The scene itself is an object. `ov01StackNew` claims one of the two callback
-slots and uses it as a `SaveStack`. The trick is in the layout: the word at
+slots and uses it as a `SaveStack`. The layout makes this work: the word at
 offset `0x04` of a `SaveStack` is its current step function, and offset `0x04`
 of a slot is the update callback. The update sweep of the callback slots thus
 calls the current step once per frame, with the stack as argument.
@@ -244,7 +240,7 @@ calls the current step once per frame, with the stack as argument.
 
 A step is a function `void step(struct SaveStack *context)`. It does a piece
 of work and names its successor with `ov01StepSetNext(context, next)`. A step
-that has to wait simply does not set a successor and is called again in the
+that has to wait does not set a successor and is called again in the
 next frame.
 
 `ov01StackPush(context, step)` saves the current step and makes `step` the
@@ -295,8 +291,8 @@ in 100.
 
 ## The slide block
 
-Anything in the engine that moves does so through a `SlideBlock` (`obj.h`), a
-block of `0x80` bytes. The HUD panels keep one at offset `0x10`, and a unit and
+The objects of the engine that move use a `SlideBlock` (`obj.h`), a block of
+`0x80` bytes. The HUD panels keep one at offset `0x10`, and a unit and
 the battle cursor keep one at offset `0x150`.
 
 | Offset | Type | Name | Meaning |
@@ -833,7 +829,7 @@ stateDiagram-v2
 ### Defeat
 
 `unitCmdDeadSet(unit)` is called by the rules when a unit's HP is 0. It
-refuses a unit that is already marked. Otherwise it queues the commands that
+does nothing for a unit that is already marked. Otherwise it queues the commands that
 bring the unit down first: command 29 for a unit in the air, command 28 for a
 unit in Down whose key is in `unitDeadSpecChk` (110, 115, 119, 122,
 124, 126, 139 and 140). Then it queues command 13 and sets `UNIT_FLAG_DOWN`.
@@ -934,7 +930,7 @@ bytes with a flags word and a size, sizes are rounded up to 64 bytes, and
 [memory page](../architecture/memory.md#the-battle-heap) describes the
 allocator in full.
 
-Two details matter for the loader. `ov01HeapAlloc` writes 3 into the flags of
+`ov01HeapAlloc` writes 3 into the flags of
 a new block: bit 0 is "in use" and bit 1 works as a pin. `dataSlotFlagSet`
 and `dataSlotFlagClear` set and clear bit 1 on the block of a data slot.
 Command 5 clears it when a unit leaves the battle. `dataSlotReclaim(min_size)`
@@ -1270,8 +1266,8 @@ numbered lines per character. Each line has a condition code in
 Code 1 is always allowed. Other codes ask for a certain party member in the
 battle (2 to 5), a certain kind of enemy (6 to 11), a party member with low HP
 (12 to 14), a combination of both sides (15, 16) or a random chance of 20, 15
-or 5 percent (17 to 19). A matching line with a code of 6 or more wins
-outright. Otherwise one of the matching lines is picked at random. Shion, for
+or 5 percent (17 to 19). A matching line with a code of 6 or more is
+chosen. Otherwise one of the matching lines is picked at random. Shion, for
 example, has eleven start lines, and three of them are tied to Jin's presence.
 
 ## The HUD
@@ -1643,7 +1639,7 @@ by the loading chain, and the empty `ov01SceneInitDummy`.
 | Panel rows | 10 | `MENU_PANEL_ROW_COUNT` |
 
 When a table is full the claim function returns 0. The HUD constructors then
-simply do not create their object. `dataLookupAppend` returns 0 for a
+do not create their object. `dataLookupAppend` returns 0 for a
 thirteenth command but still counts it, so a full command list loses the
 command without an error. The loader is stricter: a unit or a map that is
 larger than its budget stops the game in an endless loop.

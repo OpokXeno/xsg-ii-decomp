@@ -136,7 +136,7 @@ names 1.0 the form of an E.S. The numbers in the code read the other way:
 the form 1.0 has a body radius of 0.64 and a talk reach of 1.5, the form 5.0
 has a body radius of 4.0 and a talk reach of 7.5, and the contact height is
 `form * 1.7`. This page therefore treats 1.0 as the party on foot and 5.0 as
-the party in an E.S. That is a likely reading, not a certainty.
+the party in an E.S. That is a likely reading.
 
 The current player record is `uwamonoRecords[uwamonoCurrentIndex]`. Enemies
 aim at it by index, so every "player position" below is the position of that
@@ -419,7 +419,7 @@ takes the present position of the record as the centre of the area, sets
 the action to 1 and runs `Enemy_Init`.
 
 The kind is read in three places: at the end of every pause, where it
-selects the next action, in `Check_Discovery`, where two kinds refuse to
+selects the next action, in `Check_Discovery`, where two kinds do not
 chase, and in `Homing_Search`, which changes it. The table lists what the
 code does with each value.
 
@@ -719,7 +719,7 @@ reached.
 
 ### Fleeing along a route
 
-`Enemy_Escape` (action 10) serves the behaviour kind 12. On the first frame
+`Enemy_Escape` (action 10) runs for the behaviour kind 12. On the first frame
 of a leg it looks at three trail points: the one before `routeIndex`, the
 current one and the next one. It measures the distance from the player to
 each and chooses the point that is farthest from the player. When that is
@@ -728,11 +728,11 @@ Otherwise it walks there with `moveSpeed`. A blocked step sends it back to
 the point it came from, and an arrival snaps it onto the point. The
 character thus moves around its loop so that it keeps as far from the
 player as the loop allows. A character in this action never notices the
-player, because `Check_Discovery` refuses action 10.
+player, because `Check_Discovery` skips action 10.
 
 ### Sliding along a spline
 
-`Enemy_Route_Chase` (action 11) serves the behaviour kind 13. It treats the
+`Enemy_Route_Chase` (action 11) runs for the behaviour kind 13. It treats the
 trail as the control points of a closed B-spline with 32 steps per point
 (`UWAMONO_SPLINE_STEPS`). Each frame it evaluates the spline at the cursor
 `trailStep` and at one step before and after, moves the cursor to the one
@@ -756,7 +756,7 @@ up.
 | Store | Size | Filled by | Used by |
 | --- | --- | --- | --- |
 | `points` | 256 | `enepc.setParams` from the script array | The patrol route. `Set_Spline_By_Route` copies it to the trail |
-| `trailPoints` | 256 | `Set_Spline_By_Route`, `Homing_Search`, `TM_Script_Spline_Add` | What actions 3, 10 and 11 really walk |
+| `trailPoints` | 256 | `Set_Spline_By_Route`, `Homing_Search`, `TM_Script_Spline_Add` | What actions 3, 10 and 11 walk |
 | `homeNodes` | 64 | `Homing_Add` from the script array | The way-home graph |
 
 `Set_Spline_By_Route(index, step)` works for the kinds 8 and 12 only. It
@@ -993,7 +993,7 @@ flowchart TD
 
 The script can end a chase as well. `enepc.Resigne(key)` makes a character
 in action 5 reset its trail to its own position, start action 2 and call
-`Homing_Search`, exactly as if it had given up by itself.
+`Homing_Search`, as if it had given up by itself.
 
 ### The way home
 
@@ -1026,8 +1026,7 @@ stun and by `Enemy_After_Battle`.
 
 After the threat pose `Enemy_Route` walks the trail point by point. With the
 home bit set it skips the pause and threat cycles, and when the index wraps
-to 0 it clears the bit and starts a pause. The character is back in its
-normal life.
+to 0 it clears the bit and starts a pause.
 
 ```mermaid
 flowchart LR
@@ -1169,10 +1168,10 @@ script's value as the event bits, with -1 as the record.
 
 `Game()` in `src/main/game_data.c` checks `encounterReaction` at several
 places of the frame. From the moment it is not -1, the menu button and the
-pause are refused and the actors are neither updated nor drawn in that
+pause are ignored and the actors are neither updated nor drawn in that
 frame. At the end of the frame the loop leaves the field for the battle.
-The steps are owned by [The field game](field.md) and [Battle](battle.md).
-In short: the script state is reset, `Game_Data_Push` saves the state of
+The steps are described in [The field game](field.md) and [Battle](battle.md).
+The script state is reset, `Game_Data_Push` saves the state of
 every field actor into its record, the actor pool is cleared, the screen is
 copied, and `ov01SceneEnter`, `ov01SceneLoop` and `ov01SceneEnd` run the
 battle. When the party was wiped out (return code 2) the loop ends with the
@@ -1297,8 +1296,7 @@ flowchart LR
 Some breakable map units are traps (the extra object types 0 to 3, "ExTrp"
 in the header). The data of breakable objects comes from
 `matumoto\kowaremono.dat`. "Kowaremono" means "breakable thing". How the
-player sets one off is described in [Map and units](map-and-units.md). This
-section covers what the blast does to enemies.
+player sets one off is described in [Map and units](map-and-units.md).
 
 When a trap goes off, `uwamonoTriggerRecord` in `src/main/uwamono_record.c`
 starts the explosion effect and the rumble, stores the low bit of the trap
@@ -1329,7 +1327,7 @@ down by one per frame. When it reaches 0, the stun bit and actor bit
 `0x01000000` are cleared, the effect is deleted, `Homing_Search` plans the
 way home and the threat pose starts. A stunned enemy stands frozen for about
 300 frames in total and cannot notice the player during that time, because
-`Check_Discovery` refuses the actions 6 and 9.
+`Check_Discovery` skips the actions 6 and 9.
 
 The reward comes with contact. Touching a stunned enemy starts the battle
 as usual, and `Check_Encount` adds a bonus bit to the request: `0x1` for a
@@ -1430,9 +1428,9 @@ values the script gives it. Three set-ups appear from the code:
   with the same pause and threat cycles as enemies. For them the "threat"
   slot `walk[4]` can hold any idle gesture.
 
-The talk itself is owned by
-[Events](../scripting/events.md#talking-to-people-and-objects). The part
-that touches the behaviour code is short.
+The talk itself is described in
+[Events](../scripting/events.md#talking-to-people-and-objects). These steps
+touch the behaviour code:
 
 1. `uwamonoPlayerUpdate` calls `uwamonoFindTalkTarget(actor, 50.0)` every
    frame. A character qualifies when the height difference is at most 2.0,
@@ -1472,7 +1470,7 @@ sequenceDiagram
     AI->>NPC: action continues
 ```
 
-Two more natives serve people in scenes. `enepc.enableDrawFlags` and
+Two more natives are for people in scenes. `enepc.enableDrawFlags` and
 `enepc.disableDrawFlags` set and clear bits of the actor's draw flags, for
 one record or for all characters of one kind, which is how a script hides
 or shows people. `enepc.Extra(key, value)` passes a value to

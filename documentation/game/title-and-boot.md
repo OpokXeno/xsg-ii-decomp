@@ -1,13 +1,12 @@
 # Boot and title screen
 
-This page follows the game from the moment the console starts the executable
-until a play session begins, and then covers the full-screen pictures that end
-or interrupt a session. The first half is the start-up code in the main
-executable (`src/main/control_entry.c`), the memory card check, the logo
-pictures and the title screen with its New Game and Load Game entries. These
-screens live in the small overlay OV02 (`src/ov02/`). The second half is the
-set of picture screens in the main executable: the story synopsis shown while
-a session loads, the disc change request, the intermission save offer between
+The console starts the executable, and the start-up code in
+`src/main/control_entry.c` runs the memory card check, shows the logo pictures
+and reaches the title screen with its New Game and Load Game entries. The
+check, the logos and the title screen live in the small overlay OV02
+(`src/ov02/`). Once a session begins, a second set of picture screens in the
+main executable ends or interrupts it: the story synopsis shown while a
+session loads, the disc change request, the intermission save offer between
 chapters, the game over picture, the ending picture and the display position
 screen.
 
@@ -83,7 +82,7 @@ is three calls: `xglRenderFrame()` finishes and sends the frame and reads the
 pads, `xglCdControlThread()` gives the disc service one tick, and
 `xglStudioUpdate()` moves the cameras. Every screen on this page is therefore
 an ordinary loop that draws something and calls `xglSleep()` once per frame.
-A screen that waits for the player simply does not leave its loop.
+A screen that waits for the player stays in its loop.
 
 ### `InitializeSystem()`
 
@@ -210,8 +209,8 @@ around it.
 The game ships on two discs. Disc 1 starts the executable `SLUS_208.92` and
 disc 2 starts `SLUS_211.33`. The two executables are byte for byte the same
 file, and the two overlays and the IOP directory are identical on both discs
-as well. The program therefore cannot know from its own code which disc it
-was started from. It asks the drive.
+as well. The program therefore cannot tell from its own code which disc it
+was started from, and it asks the drive instead.
 
 `xglCdDiskCheck()` in `src/main/xgl_cd.c` identifies the disc. It requires a
 PlayStation 2 DVD, and it looks for two small archive header files:
@@ -360,9 +359,9 @@ One pass of the check works as follows:
    can be formatted later by the save screen.
 6. Otherwise a ready card is "full" when it holds no save of this game and
    has less than 34 KB free (`LOGO_SAVE_MIN_FREE_KB`). A card that already
-   holds a save is never full, because the save can be overwritten. If the
-   card in slot 1 is ready and not full, there is no warning. If slot 2 is
-   ready and not full, there is no warning either. The remaining cases select
+   holds a save is never full, because the save can be overwritten. There
+   is no warning when the card in slot 1 or the card in slot 2 is ready and
+   not full. The remaining cases select
    `logoNoSpaceSlot1Text`, `logoNoSpaceSlot2Text` or `logoNoSpaceBothText`
    ("Insufficient space on memory card ...").
 7. With no warning the check ends.
@@ -1051,7 +1050,7 @@ a story picture while the session loads and hold it until the player
 confirms.
 
 `GameSynopsis()` is the second call in `Game()`, right after the saved pad
-options are applied. It returns at once when `gameWork.nextMap` is 10. Else it
+options are applied. It returns at once when `gameWork.nextMap` is 10. Otherwise it
 works as follows:
 
 1. It reads the story progress, the 8-bit script flag `0x191`
@@ -1105,8 +1104,9 @@ returns 0 at once. For a loaded game it plays the sound `0x1000006` and
 cross-fades the panels: the alpha of the incoming panel rises by 4 per frame
 to 128 while the outgoing one falls. The outgoing panel reads
 "Loading..." and the incoming one shows the circle button with the word
-"Start". The summary of the story itself is not text: it is painted into the
-`synopsis\NN.jpg` pictures, full pages titled "The Story So Far...". The
+"Start". The summary of the story is painted into the `synopsis\NN.jpg`
+pictures, which are full pages titled "The Story So Far...", so it is not
+drawn as text. The
 function then waits:
 
 - Circle plays the confirm sound, draws two frames of the background alone

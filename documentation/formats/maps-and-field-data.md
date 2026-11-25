@@ -411,8 +411,8 @@ value prints a message that says the ID data is of an unknown version and
 leaves the map without collision. All 214 files have the value 3.
 
 The first two bytes of a file therefore read `03 02`, `03 04`, `03 05`,
-`03 06` or `03 07`. The second byte is not part of a version. It is the
-number of groups in the file.
+`03 06` or `03 07`. The second byte is the number of groups in the file,
+not part of a version.
 
 ### The overall layout
 
@@ -563,7 +563,7 @@ edge the move crosses and continues in `records + neighbour[i]`.
 The neighbour links were checked against the vertex positions. All 276,984
 links point at a triangle of the same entry. In the meshes outside the
 keep-off group, every one of the 276,684 links points at a triangle that
-really has the two end points of that edge among its vertices. 276,901 links
+has the two end points of that edge among its vertices. 276,901 links
 are answered by a link back from the neighbour and 83 are not. 67,164 edges
 are open. An open edge stops a move, or, with the slide mode of the probe,
 turns it along the edge.
@@ -636,8 +636,8 @@ bytes behind the table.
 
 ### Ground attributes (group 0x0100)
 
-The ground group has 67,514 triangles. The table shows every code found
-there, how often, and the code that reads it. The behaviour is explained in
+The ground group has 67,514 triangles. The table lists every code found
+there, how often it occurs and the code that reads it. The behaviour is explained in
 [Triangles and attributes](../game/map-and-units.md#triangles-and-attributes).
 
 | Code | Triangles | Read by | Meaning |
@@ -793,7 +793,7 @@ and only the triangles and the vertices exist. The vertex array runs to the
 end of the entry. In 124 of the 125 entries it holds one vertex more than the
 triangles use, and in one entry three more.
 
-The fourth float of the vertices has a meaning here. In all 652 vertices of
+The fourth float of the vertices is used here. In all 652 vertices of
 all keep-off entries, y is the bottom and w the top of the zone, and all
 vertices of one entry carry the same pair. `mapPushOutOfKeepOff` reads the
 pair from the first vertex and ignores a zone when the point is below y or
@@ -962,7 +962,7 @@ The file is a 16-byte header followed by the node records. The header is
 | 0x0C | 4 | u32 | | Not read. The size of the header | 16 in all files |
 | 0x10 | | | `slots` | The records | |
 
-The version decides the record type. In all 249 files the file size is
+The version selects the record type. In all 249 files the file size is
 exactly `16 + count * 32` for version 1.1 and `16 + count * 28` for version
 1.0.
 
@@ -1047,7 +1047,7 @@ character. The map objects use small lists such as 0 to 4.
 Two files break the usual order of ascending numbers. `gno015.epf` lists its
 numbers in text order (0, 1, 10, 11 … 19, 2, 20 …), which does not matter for
 a keyed search. `bos019.epf` holds node 27 twice. The search returns the first
-record, so the second can never be reached.
+record, so the second record is not reached.
 
 The start of `model\char\pc\shion00.epf` (464 bytes, 14 records):
 
@@ -1133,7 +1133,7 @@ Record 0 of `enemy_001.ene`:
 ```
 
 Which place scripts load which of the four tables is written in the bytecode
-of the scripts and was not traced.
+of the scripts and is not covered here.
 
 ## The tables of matumoto
 
@@ -1426,7 +1426,7 @@ The ten objects with a node table are `mobj000`, `mobj024`, `mobj064`,
 
 `yamamoto\map\` holds the 3D stages of the battles: 68 models and 68 texture
 files, ordinary `.pxy` and `.txy` data, from 16,944 to 1,529,952 bytes and
-95,298,112 bytes in all. There is no collision file, because battles need no
+95,298,112 bytes in all. There is no collision file, probably because battles need no
 floor.
 
 `dataMapSetLoad(buffer, count, index)` in `src/ov01/data_file_load.c` loads a
@@ -1491,7 +1491,7 @@ flowchart LR
 ## Files nothing loads
 
 Some files of these directories are never opened by the code, and some names
-the code knows have no file.
+the code refers to have no file.
 
 | File | Why it is never read |
 | --- | --- |
@@ -1503,8 +1503,8 @@ the code knows have no file.
 | Blocks 0, 1, 3 and 4 of `spline.dat` | `GetBSplineLoop` reads only rows 538 to 793 |
 | Rows 171 and 359 of `kowaremono.dat` (`ck_door`, `rk_door`) | Doors take their size from row 0 |
 
-`mobj139.jrd` is a text file of 139 bytes, written by the tool that exported
-the model. It names the rows of the joint table of `mobj139`:
+`mobj139.jrd` is a text file of 139 bytes, probably written by the tool that
+exported the model. It names the rows of the joint table of `mobj139`:
 
 ```
 //  definition of row of joint. this version is 0.2
@@ -1520,9 +1520,9 @@ on the disc as well.
 
 The other direction also occurs. The code can ask for files that the disc
 does not have: 97 map names, 55 of the 59 `.ene` names, three battle stage
-names and a collision group of type `0x0800`. Each of these requests fails
-quietly: a missing file of a set leaves its pointer 0, and a missing group
-makes the lookup return 0.
+names and a collision group of type `0x0800`. A request for a missing file of a set
+leaves its pointer 0, and a request for a missing group makes the lookup
+return 0.
 
 ## Source files
 

@@ -201,7 +201,7 @@ The static nodes are last in the file but their matrix indices come after the
 dynamics nodes. The matrix index order is: locators, joints, second joints,
 third joints, face nodes, dynamics nodes, static nodes.
 
-An offset of an empty table is still filled in. It points at the place where
+An offset of an empty table is still filled in. It points at where
 the table would start, which is the start of the next table or the end of the
 file.
 
@@ -272,7 +272,7 @@ The three joint groups share one record, `TiHrcJoint` of 0x50 bytes. The
 first group holds the bones of the body. The second group holds extra bones
 that hang on it. Most dynamics chains start on one of them, so they are
 probably the roots of hair strands and cloth parts. They are animated the
-same way. The split exists because the motion data has a
+same way. The split probably exists because the motion data has a
 separate stream for each group, so a motion made for a body without the
 extras still fits.
 
@@ -635,7 +635,7 @@ An entry is the structure `TiOffsetEntry`. It starts with a 16-byte head.
 
 **Empty entries.** An entry may be only these 16 bytes, with `rangeMin`
 100.0 and `rangeMax` -100.0. `tiMRPackageSetAnimData` binds an entry only when
-`rangeMin <= rangeMax`, so such an entry is refused and the previous motion
+`rangeMin <= rangeMax`, so such an entry is ignored and the previous motion
 stays bound. `tiMRPackageIsAnimEntryValid` lets a caller ask first. Empty
 entries keep the motion numbers of a pack fixed when a model has no motion
 for a number. 4,247 of the 8,587 entries of the disc are empty, and all of
@@ -700,7 +700,7 @@ tables. The difference between 1.2 and 1.3 is inside the dynamics stream, see
 
 The streams of an entry lie one after another without gaps, in this order:
 joints, second joints, third joints, dynamics, visibility. The offset of an
-empty stream points at the place where it would start. The parser walked
+empty stream points at where it would start. The parser walked
 every stream of every entry and checked that the streams tile the entry from
 the end of the header to the start of the next entry. This held for all
 4,340 full entries.
@@ -896,8 +896,8 @@ The functions `xacGetKeyValue` (`src/main/TiXacAnimCurve.c`),
 
 `xacEvalCurve(frame, cursor)` walks the keys from the first to the one with
 the END flag and returns the value at `frame`. The full description is in
-[Animation](../libraries/animation.md). The rules that matter for the data
-are these:
+[Animation](../libraries/animation.md). The data side of the evaluation follows these
+rules:
 
 1. A frame before the first key takes the frame of the first key.
 2. A frame at or after the last key takes the value of the last key.
@@ -909,14 +909,14 @@ are these:
    the slope `tan(out tangent)` at its start and `tan(in tangent)` at its
    end, over the time `(next.origin - key.origin) / 30` seconds.
 
-Rule 4 makes the LINEAR flag weaker than its name. It only takes effect when
-a plain type 1 key follows. A key with the flag that is followed by any other
+Rule 4 means the LINEAR flag has less effect than its name suggests. It only
+takes effect when a plain type 1 key follows. A key with the flag that is followed by any other
 key starts a cubic segment. This happens 102,479 times on the disc.
 
 The cubic reader has no tangent for a type 1 key and stops with an assert
-when it is asked for one. The data never asks. The parser checked every one
-of the 2,455,426 cubic segments: none ends in a type 1 key, and no type 1
-key is the last key of a curve.
+when it is asked for one. The data never asks for one: the parser checked
+every one of the 2,455,426 cubic segments, and none ends in a type 1 key. No
+type 1 key is the last key of a curve.
 
 ```mermaid
 flowchart TD
@@ -999,7 +999,7 @@ The first key is at frame 0 in 537,683 curves. The others start at a later
 frame, most often 48, 94 or 4. 74 curves have two keys on the same frame, a LINEAR
 key followed by a type 1 key. The linear reader counts a span of zero frames
 as one frame, and the segment between the two is never selected, so the pair
-acts as a jump in the value.
+is a jump in the value.
 
 ## Visibility tables
 
@@ -1024,8 +1024,7 @@ Only 31 entries have visibility tables: the two entries of
 `yosikawa\model\menubg.xap` (4 and 10 tables) and 29 entries of four battle
 packs (`yamamoto\mot\uma002.xap`, `uma005.xap`, `uma011.xap`, `uso002.xap`,
 with 3 to 20 tables). All 519 tables hold a single key at frame 0.0 with the
-value 1.0. In the shipped data the tables only switch their parts on, and no
-motion hides a part through them.
+value 1.0. In the shipped data the tables only switch their parts on.
 
 ## The face motion pack (FAP)
 

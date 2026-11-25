@@ -16,12 +16,9 @@ what a scene needs. The manager reads that list ahead of time, loads the new
 resources in the background while the player walks towards an exit, and frees
 what the next scene no longer uses.
 
-This page describes the discs, the archive directory, the way from a path to
-bytes in memory, the packed file format, the streams, the resource block
-system with its file ids and file sets, the smaller sector arena used by the
-menus, and the development loaders for a host PC, USB and LAN. The API side of
-the file library is described in [xgl.md](../libraries/xgl.md), and the memory
-that the resources live in is described in [memory.md](memory.md).
+The API side of the file library is described in
+[xgl.md](../libraries/xgl.md), and the memory that the resources live in is
+described in [memory.md](memory.md).
 
 [← Back to the overview](../README.md)
 
@@ -87,7 +84,7 @@ disc.
 Group 00 is the common data that every part of the game needs. Groups 10 and
 20 are the two halves of the story, one per disc. The code never names a
 group when it asks for a file. It searches the directories it has in memory,
-and a file of the missing half is simply not found until the player changes
+and a file of the missing half is not found until the player changes
 the disc.
 
 The `IOP` folder holds the IOP kernel replacement image and eight modules.
@@ -342,8 +339,8 @@ data root, for example `yajima\diskchg.jpg` or `sound\vsf\CFS_SE.vsf`.
 The record is `0x30` bytes. The lookup works in these steps.
 
 1. A path that starts with `data\` loses that prefix. The function prints
-   both forms with `printf` (`**** replace path [...]->[...]`), so this was a
-   compatibility aid for older path strings.
+   both forms with `printf` (`**** replace path [...]->[...]`), so it was
+   probably a compatibility aid for older path strings.
 2. Unless the path starts with a backslash, every forward slash in it is
    turned into a backslash. The change is made in the caller's string.
 3. The archive slots are searched in order: slot 0, slot 1, slot 2. The first
@@ -532,7 +529,7 @@ The library has no thread of its own. Its state lives in the control block
 
 The byte `dispatch_state` has four values. The source also reaches the same
 byte under the name `xglCdDispatchState`, so `xglCdServiceIfPending` and
-`xglCdGetServicePending` really test whether the library is in any state
+`xglCdGetServicePending` test whether the library is in any state
 other than idle.
 
 | Value | Name | Meaning |
@@ -921,9 +918,9 @@ The save screen and the menu show it (see [save-data.md](save-data.md)).
 ## The resource block system
 
 Plain reads need a buffer from the caller. The field and the cutscenes load
-dozens of files per scene, and something has to decide where each one goes
-and when its memory can be used again. That is the job of the resource
-manager in `src/main/res_get_path.c`.
+dozens of files per scene, so the resource manager in
+`src/main/res_get_path.c` decides where each one goes and when its memory can
+be used again.
 
 `Game()` starts it with `GameResourceInit((void *) 0x1000000, 0x1000000)`:
 the manager owns the 16 MiB from `0x01000000` to `0x02000000`. Three debug
@@ -1027,11 +1024,11 @@ bits of the id are the file id.
 
 The result is the owner, -1 when the set has no files or the library is busy,
 and -2 when no block is large enough. Because a busy library also gives -1,
-several callers simply repeat the call until it succeeds, as in
+several callers repeat the call until it succeeds, as in
 `while (GameResLoadID(id, &data, 0, 0) == -1)`.
 
 Bit 31 of the id selects how the files are read. Without it the loader
-refuses to start while the library is busy, and it reads every file with a
+does not start while the library is busy, and it reads every file with a
 blocking read. With it (`RES_ID_QUEUED_LOAD`) the loader starts in any state
 and issues every file as an asynchronous read, so the files are queued and
 arrive in the background. The name of the constant and of the flag
@@ -1075,13 +1072,13 @@ resource memory with `GameResourceWorkAlloc(bytes)`.
 
 The function starts at the largest free block and widens the run block by
 block, forwards first and backwards when it reaches the end of the table,
-until the run is large enough. It does not care whether the neighbours are
+until the run is large enough. It ignores whether the neighbours are
 owned. It returns the start of the run and records the run as the *arena*
 (`gameResArenaStart` to `gameResArenaEnd`). A second call while an arena is
 open records a *work area* instead.
 
 The table itself is not changed, so the owned blocks inside the run are still
-listed. Their contents are simply overwritten by the borrower. While the
+listed. Their contents are overwritten by the borrower. While the
 arena is open, `GameResBlockFindByOwner` and `GameResBlockFindByName` skip
 blocks inside it.
 
@@ -1243,9 +1240,8 @@ scene number as four decimal digits. The file starts with the four characters
 `#scn` and must fit in one sector, because it is read into the 2048-byte
 buffer `resScriptBuffer`.
 
-The commands of the file and their effect on the game are the subject of
-[events.md](../scripting/events.md). This section describes how the file
-drives the resource manager.
+The commands of the file and their effect on the game are described in
+[events.md](../scripting/events.md).
 
 ### Reading the list
 
@@ -1312,8 +1308,8 @@ loaded this way gets the flag `RES_OWNER_PRELOADED` in its owner. The byte
 then moves to the next entry, and it returns to 0 when the list is done.
 
 The calls come from `resJumpPointsUpdate`, which `Game()` runs once per
-frame. This function knows where the exits of the current map are and where
-each one leads.
+frame. This function works with the exits of the current map, their positions
+and the scenes they lead to.
 
 - `resParseJumpTarget` reads the script image of the map. It finds the
   function `mapjump`, follows its bytecode to the switch table, and scans
@@ -1337,8 +1333,7 @@ preloading.
 
 ### Applying the list
 
-When the scene change really happens, `resApplyCfFile(id)` finishes the job.
-The diagram after the steps shows the whole life of a list.
+When the scene change happens, `resApplyCfFile(id)` finishes the job.
 
 1. It calls `resLoadCfFile` and services the library in a loop until the list
    of scene `id` is read and every preload step has run.
@@ -1495,7 +1490,7 @@ The battle code has its own pair of paths for the enemy think scripts,
 `yamamoto\think\` and `yamamoto\think\jp\` (see
 [battle-engine.md](../game/battle-engine.md)). Only the battle debug menu
 uses them, and that directory is not on the discs. The think scripts that
-the game really runs are the map `.bin` files described under map sets.
+the game runs are the map `.bin` files described under map sets.
 
 ## Host, USB and LAN loading
 
@@ -1695,8 +1690,7 @@ case.
 
 ## Development paths
 
-Several paths in the code only make sense on a development system. They show
-how the game was built and tested.
+Several paths in the code only make sense on a development system.
 
 | Path | Used by | Purpose |
 | --- | --- | --- |

@@ -406,9 +406,9 @@ diagram below shows that layout.
 The two frame buffers A and B alternate as draw buffer and display buffer.
 The **work buffer** at page `0x150` is a third full-screen buffer that never
 goes to the display in normal play. The game renders extra views into it and
-reads them back as a texture. It serves the water reflection and the glow pass
-of the model library, the frame captures of the screen effects, and the
-backgrounds of the menu and the save screen. The **texture area** at page
+reads them back as a texture. The water reflection and the glow pass of the
+model library, the frame captures of the screen effects, and the backgrounds
+of the menu and the save screen use it. The **texture area** at page
 `0x1C0`, block `0x3800`, is shared by every texture user. See
 [Textures](#textures) for how it is reused within a frame.
 
@@ -785,7 +785,7 @@ flowchart TD
 
 ### Direct entries
 
-A **direct entry** is a block of ready-made packet data that some code wants
+A **direct entry** is a block of ready-made packet data that some code places
 at a certain point of the model passes, for example between the opaque and the
 translucent models. `nmlModelDirectSend(key, data, qwc)` and its variants
 record such a block in `pxyEntryQueue`, which holds up to 3048 entries per
@@ -833,8 +833,8 @@ by `pxyUploadPacketState` and its helpers in `pxy_packet_state.c`.
    `FLUSH`. The stream unpacks the vertex data and runs the program.
 
 The model file therefore carries most of its packet in final form. The CPU
-never touches the vertices of a model. It only supplies matrices, state and
-the order.
+supplies matrices, state and the order, and never touches the vertices of a
+model.
 
 ## VU1 programs
 
@@ -1011,9 +1011,8 @@ another.
 ## 2D drawing
 
 Everything that is not a model is drawn with GS primitives that the CPU
-builds: sprites, strips, fans, lines and points in screen coordinates. This
-section covers the building blocks that live with the renderer. The users are
-described on their own pages.
+builds: sprites, strips, fans, lines and points in screen coordinates. The users of these
+primitives are described on their own pages.
 
 ### The GS register queue
 
@@ -1238,7 +1237,7 @@ The GS record appears twice in the table, so that handler is registered twice.
 `xglDmaSlotMap`) and calls `AddIntcHandler` or `AddDmacHandler`.
 
 All handlers but one do the same thing: they increment the `count` of their
-record, call `ExitHandler` and return 0. They are counters, nothing more.
+record, call `ExitHandler` and return 0. They only count.
 `xglIntcGetEventCount` and `xglDmaGetEventCount` read a count, and
 `xglIntcEnable`, `xglIntcDisable`, `xglDmaEnable` and `xglDmaDisable` switch a
 registered cause on or off through the kernel. The only enable call in the
@@ -1255,7 +1254,7 @@ to `intrTimerAccum` and clears the flag. Both times it writes the "stall
 cancel" bit to `VIF1_FBRST` so that VIF1 continues. The accumulator thus
 measures how long the hardware needs for the part of the frame between the
 two markers. `intrTimerReset` clears it and `intrTimerGetAccum` returns it.
-Nothing in the source calls those two, so the measurement is a leftover of the
+Nothing in the source calls those two, so the measurement is probably a leftover of the
 developers' profiling.
 
 The vertical sync is not handled through this registry.
@@ -1312,7 +1311,7 @@ re-enables interrupts before it returns.
    picture stays visible.
 4. `VSyncCount` is reset to 0.
 
-One flag changes this. While `pxyTickScaleDouble` is 1 the function only
+The flag `pxyTickScaleDouble` changes this. While it is 1 the function only
 calls `mwPlyExecServer` once, waits with `sceGsSyncPath(0, 0)` until the
 hardware is idle and returns without looking at the vertical sync count. The
 battle result screen and the save screen set the flag through

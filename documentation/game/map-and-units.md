@@ -407,7 +407,7 @@ null it answers "what is under this point". With a delta it moves the point
 and answers "where do I end up, and how high is the floor there". It returns
 the floor height or -1000 and updates the position in place.
 
-1. When no map block is loaded, the delta is simply added and the result is
+1. When no map block is loaded, the delta is added and the result is
    height 0 with no triangle.
 2. `mapSetupCollisionObject` binds the work area to the mesh, copies the
    start point, the radius and the key filter, and treats a delta whose words
@@ -512,7 +512,7 @@ corrected centre is tested like a normal move.
 
 ### Keep-off zones
 
-A keep-off zone is a mesh of group type `0xB00` whose outline acts as a
+A keep-off zone is a mesh of group type `0xB00` whose outline is a
 switchable fence. The array `elvKeepOffFlags[32]` holds one word per zone id:
 the address of the mesh with a mode in the low two bits, or 0 when the zone is
 off. `mapLoadBlock` switches every zone of a new map on with mode 1. The
@@ -748,7 +748,7 @@ and then sets the record up by kind.
   and its handle stored in `handles[0]`. See [sef](../libraries/sef.md).
 - **Kind 3, a flag.** Only the position is cleared.
 
-Kinds 2 and 8 then call `uwamonoInitRecord`, which decides the collision
+Kinds 2 and 8 then call `uwamonoInitRecord`, which sets the collision
 shape.
 
 ```mermaid
@@ -938,8 +938,8 @@ divided by `gameWork.bounceDivisor`. A bounce slower than 0.05 ends the fall
 and sets `0x80000` in `landedFlags`. A unit can also land on top of another
 unit: `HitCheckUwamono` finds a box or circle unit under it, and the unit
 comes to rest on that unit's top. With flag `0x10` the loop runs until the
-unit rests, all within one frame. This is what makes an item hop out of a
-broken crate and settle on the floor.
+unit rests, all within one frame. An item that hops out of a broken crate
+settles on the floor this way.
 
 ### Light areas
 
@@ -955,8 +955,7 @@ function copies the actor's current light values as start values, the new
 set as targets, and starts all blend counters with 5 steps.
 `uwamonoLightBlendStep` then moves each direction, each colour, the ambient
 colour, the fourth light and its strength one step per frame with
-`Get_MiddlePoint`. An actor that walks from a bright hall into a dark
-corridor therefore changes its lighting over five frames.
+`Get_MiddlePoint`.
 
 ## The player on the map
 
@@ -967,9 +966,8 @@ The player is the record of kind 4, and `uwamonoCurrentIndex` is its index.
 swaps its model. The request is a model id. The special value -1000 means
 "the counterpart of the current model", which the key range table supplies.
 
-The model id decides the form. Ids from `0x10000` to `0x13FFF` give `form`
-1.0 and all others give 5.0. The values that follow from the form show what
-the two forms are. Form 1.0 has a body radius of 0.64, a targeting reach of
+The model id selects the form. Ids from `0x10000` to `0x13FFF` give `form`
+1.0 and all others give 5.0. Form 1.0 has a body radius of 0.64, a targeting reach of
 6.0 and the small treasure box and item models. Form 5.0 has a body radius
 of 4.0, a targeting reach of 20.0 and the large models. `objx.getParam` maps
 the ids `0x10001` to `0x1002B` to seven groups and the ids `0x14002`,
@@ -1147,7 +1145,7 @@ The cells come from `cellMask`. `uwamonoIsActorInCells` divides the
 surroundings of the unit into a 3 by 3 grid by the unit's own extent: left
 of it, level with it or right of it, and the same in z. The eight outer cells
 have the bits 0 to 7. A crate against a wall can thus be limited to the side
-the player can actually reach.
+the player can reach.
 
 A unit that comes into reach goes to state 2, gets its two marker effects
 (`0x100C801D` and `0x100C801E`) and plays sound `0x2000003`. If it is the
@@ -1159,7 +1157,7 @@ if it was selected the selection moves on.
 with -1, which step through the records in reach in table order. Walking
 calls it with 0, which selects the nearest unit in reach. Pass 3 of
 `DispMapObject` shows one marker for the selected unit and the other for
-units merely in reach, at `position + focusOffset` and half the unit's
+units that are only in reach, at `position + focusOffset` and half the unit's
 height, scaled by the player's form.
 
 ```mermaid
@@ -1250,7 +1248,7 @@ with `uwamono.setDoorAll`, a native with 13 arguments.
 | 12 | `openerKind` | 0 opened on foot, 1 opened by script only, 2 opened by an E.S. |
 | 13 | `moveSound` | Sound of the door |
 
-A call with only the id and argument 3, or only the id and argument 12, just
+A call with only the id and argument 3, or only the id and argument 12, only
 changes the time or the opener, for both leaves. The full call stores the
 closed pose (the current one) and the open pose, sets `busy` to 1 (closed)
 and loads the seven-segment speed profile. Two door leaves are linked with

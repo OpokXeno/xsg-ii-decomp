@@ -10,16 +10,14 @@ compressed frames that the image decoding unit of the PlayStation 2 (the IPU)
 reads directly. Still pictures are baseline JPEG files that the game decodes
 in software with `xglJpegDecode`.
 
-This page describes how these files are laid out on the two discs. Every
-layout was checked with a parser on every file of its type, and against the
-code that reads the file. The page also covers the text files that hold the
-movie captions, the small archives that pack several pictures into one file
+Every layout below was checked with a parser on every file of its type, and
+against the code that reads the file. The page covers the text files that hold
+the movie captions, the small archives that pack several pictures into one file
 (`im.bin`, `credit.bin`, `synopsis.bin`, `titlebg2.bin`), the raw title
 pictures, and `carddata.bin`, the template for the `icon.sys` file and the 3D
 icon of every memory card save. The players and decoders themselves are
 described in [xgl](../libraries/xgl.md) and
-[Cutscenes](../scripting/cutscenes.md), and this page links there for their
-behaviour.
+[Cutscenes](../scripting/cutscenes.md).
 
 [← Back to the overview](../README.md) ·
 [Files and resources](../architecture/files-and-resources.md)
@@ -280,7 +278,7 @@ flowchart TD
 
 Packs 2 and 3 hold one private stream 2 packet (`BF`) each. These two packets
 are what makes an MPEG stream a Sofdec file. They were written by the CRI
-multiplexer and are read by the CRI library. The game code never looks at
+multiplexer and are read by the CRI library. The game code does not read
 them.
 
 The packet of pack 2 has a payload of 2,030 bytes. It starts with 14 zero
@@ -413,7 +411,7 @@ exactly one sequence header, at its very start.
 
 The picture size is the size of the frame buffer of the game, so a movie
 frame is shown without scaling. `moviePlayerParamsInit` creates the player
-for exactly this size (`MOVIE_WIDTH` 512, `MOVIE_HEIGHT` 448).
+for this size (`MOVIE_WIDTH` 512, `MOVIE_HEIGHT` 448).
 
 The stream uses all three MPEG picture types. Across the 50 files there are
 15,827 intra pictures, 62,237 predicted pictures and 150,343 bidirectional
@@ -709,8 +707,8 @@ caption from the first frame until the first timed entry is reached. The
 control codes are described in
 [Fonts and text](../libraries/fonts-and-text.md).
 
-Every file starts with the same block of comment lines in Japanese. They are
-the notes of the format's author and say the same as the tables above. In
+Every file starts with the same block of comment lines in Japanese. They read
+as the notes of the format's author and say the same as the tables above. In
 translation:
 
 ```
@@ -727,7 +725,7 @@ Nine commented sample entries follow, then a comment with a file name, a
 ruler line for the text width, the entries, the line `end` and a last comment
 that says a line starting with `end` terminates the file. In twelve files the
 file name in the comment is the name of another movie (`s020100.txt` says
-`;s010800.txt`), a trace of copying one file to start the next.
+`;s010800.txt`), probably a trace of copying one file to start the next.
 
 ### 3.3 Encoding
 
@@ -794,8 +792,8 @@ and the drawing are described in
 
 During playback the loop compares the time of the next entry with
 `player.frame_stamp`, the stamp of the movie frame last taken from the CRI
-library, and moves on by at most one entry per frame of the game. The files
-show that the stamps are movie frame numbers: in 44 of the 45 files the last
+library, and moves on by at most one entry per frame of the game. The stamps
+are movie frame numbers: in 44 of the 45 files the last
 stamp is not larger than the frame count of the movie, and it usually lies
 within a few seconds of the end. The exception is `s090410.txt`, whose last
 entry, an empty one, has the stamp 800 while the movie has 796 frames. That
@@ -836,7 +834,7 @@ flowchart TD
 | Stamp form | `mm:ss:ff` in every entry |
 
 The stamps should rise through a file, and in 41 files they do. Five entries
-in four files have a stamp that is smaller than the one before, clearly a
+in four files have a stamp that is smaller than the one before, most likely a
 typing error in the minutes.
 
 | File | Entry | Stamp in the file | Stamps around it |
@@ -966,7 +964,7 @@ Every frame of a file uses the same flags byte. Three values occur.
 The 24 files with `0x62` are the twelve `moni_0xx` files, `moni_110` and
 `moni_111` of group 00, `s-02-02-00-00`, `s-03-04-10-00` and `s-03-04-10-01`
 of group 10, and `s-05-02-00_00` and the six `s-09-03-00-0x` files of group
-20. The different settings probably come from different settings of the
+20. The difference probably comes from different settings of the
 conversion tool, since the player handles all of them the same way.
 
 ### 4.4 Annotated example
@@ -991,7 +989,7 @@ offset  bytes                                   meaning
 ```
 
 The 60 frames of this file take between 540 and 4,970 bytes each. The
-picture has 8 × 7 = 56 macroblocks, so the largest frame spends 89 bytes on a
+picture has 8 × 7 = 56 macroblocks, so the largest frame averages 89 bytes per
 macroblock.
 
 ### 4.5 How `xglMoviePlay` walks the stream
@@ -1191,7 +1189,7 @@ including the flags byte and the `B0` code.
 The full-screen still pictures of the game are JPEG files. There are 34
 `.jpg` files, all in group 00, and twelve more JPEG streams inside other
 files. All of them are baseline JPEG (`SOF0`) with 8-bit samples and three
-components, and all of them were parsed segment by segment for this page.
+components, and all of them were parsed segment by segment.
 
 | Picture | Size | Sampling | Bytes | Shown by |
 | --- | --- | --- | --- | --- |
@@ -1212,10 +1210,9 @@ screen reads the file, decodes it with `xglJpegDecode` into a buffer of
 512 × 448 × 4. The screens and their fades are described in
 [Title and boot](../game/title-and-boot.md).
 
-The pictures were decoded to check what they show, and the last column of
-the table describes them. The text of a picture is part of the picture. The
+The last column of the table describes what each picture shows. The
 game over screen, the "TO BE CONTINUED" screen and the legend of the screen
-position setting are not printed with the font system. They are pixels of
+position setting are not printed with the font system. Their text is pixels of
 the JPEG file.
 
 The same holds for the story summary. Each of the 22 synopsis pictures is a
@@ -1233,7 +1230,7 @@ number of the picture, from `01` to `22`, into the path
 `yajima\synopsis\00.jpg`. The 22 files are the only pictures with 4:2:0
 sampling. They also carry a comment segment
 `Creator: PolyView® Version 4.112 by Polybytes`, `Quality: 85`, and an ICC
-colour profile in an `APP2` segment. Their luminance table is indeed the
+colour profile in an `APP2` segment. Their luminance table is the
 standard JPEG table scaled for quality 85. The pictures of `yajima\`,
 `im.bin`, `credit.bin` and the two map pictures use the standard table at
 quality 80, except `gameov1.jpg` and `mnt_set.jpg`, which were saved by other
@@ -1499,9 +1496,9 @@ described in [Title and boot](../game/title-and-boot.md).
 | 5 | `0xB5C0` | 6,689 | the words "Produced by NAMCO" |
 
 All six are white or coloured marks on a black background. The pictures name
-the makers of the libraries that this page meets everywhere: Sofdec and ADX
-for the movies and their sound, KORG for the sound driver, Dolby for the
-AC-3 stream of the movies.
+the makers of libraries that the game uses: Sofdec and ADX for the movies
+and their sound, KORG for the sound driver, Dolby for the AC-3 stream of the
+movies.
 
 ### 6.4 synopsis.bin
 
@@ -1798,7 +1795,7 @@ The icon of `carddata.bin` is very small: 7,330 bytes, against tens of
 kilobytes for a modelled figure. It has one shape, 36 vertices and so 12
 triangles. The positions run from -10,240 to 10,240 in x, from -12,640 to 0
 in y and from -1,024 to 1,024 in z. Twelve triangles with these bounds are
-the six faces of a flat box, a plate that stands on the origin and is ten
+probably the six faces of a flat box, a plate that stands on the origin and is ten
 times wider than it is thick. Every vertex has the colour `7F 7F 7F 80`,
 neutral grey. The texture coordinates run from 0 to `0x1000` in u and from 0
 to 2,528 in v.
@@ -1809,7 +1806,7 @@ icon does not move. The compressed texture takes 6,410 bytes: the byte count
 the pixels are white (`0xFFFF`) and the rest uses 577 other colours. The
 texture ends exactly at the end offset `0x20A2`.
 
-The texture was expanded and looked at. It shows the title logo of the game
+Expanded, the texture shows the title logo of the game
 on white, in the upper two thirds of the square: "Xenosaga", "EPISODE", the
 "II" with the E.S. figure and the subtitle, the same artwork as `title.bin`
 without the glow, the disc label and the copyright line. The v coordinates of

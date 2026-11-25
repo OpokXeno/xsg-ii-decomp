@@ -18,10 +18,7 @@ parameter presets for the field enemies and the people who walk around.
 
 All layouts below hold for every file of their kind on both North American
 discs: 4 directory files, 6 packed files, 465 script images, 465 libraries,
-314 scene resource scripts and 4 preset files. Each was parsed field by field,
-and each section says what was checked. The code that reads the files is named
-with every format, and the pages linked from the sections describe what the
-game does with the data.
+314 scene resource scripts and 4 preset files. Each was parsed field by field.
 
 [← Back to the overview](../README.md) · [Files and resources](../architecture/files-and-resources.md)
 
@@ -115,9 +112,7 @@ flowchart TD
 
 The virtual machine itself, with its threads, its stack and the effect of
 every opcode, is described in [The SB virtual machine](../scripting/sb-vm.md).
-The natives are listed in [Native functions](../scripting/natives.md). This
-page describes the bytes of the files and what the 465 compiled scripts
-really contain.
+The natives are listed in [Native functions](../scripting/natives.md).
 
 ## The XENOSAGA.nn archive groups
 
@@ -157,7 +152,7 @@ the story.
 The two story groups have the same shape. Each starts with the file
 `16m.bin`, 16 MiB of zero bytes, which is the first record of the directory
 and the last file on the disc. The rest is cutscene data, sorted by scene
-number. The scene numbers show where the story is cut: group 10 holds the
+number. The story is cut at the scene numbers: group 10 holds the
 scenes `S-01-03-00` to `S-03-20-00`, and group 20 holds `S-04-02-00` to
 `S-10-02-00`.
 
@@ -213,7 +208,7 @@ described under [Padding](#padding).
 | after the last record | 1 | `0x00`, the end of the list |
 | up to the end of the file | variable | Padding pattern |
 
-Every record starts with a flags byte.
+Every record starts with a flags byte:
 
 | Bits | Constant in `src/main/xgl_cd.c` | Meaning |
 | --- | --- | --- |
@@ -319,9 +314,9 @@ group 00 the mean record is 12.3 bytes long, and only 92 records carry a
 complete name. That is how the names and positions of 8,605 files fit into
 53 sectors.
 
-Two details of the example matter for a reader of the format. A directory
+In the example, a directory
 record that leaves levels is coded against the name of the directory it
-replaces: `cf` is written over `motion`, not over the last file name. And a
+replaces: `cf` is written over `motion`, not over the last file name. A
 directory record with 0 levels up is expanded at the position where the file
 names of the current directory are written, so a complete name is the normal
 case there.
@@ -368,7 +363,8 @@ flowchart TD
 ### Lookup order
 
 There is no hash and no sorted table. A lookup is a linear walk of the
-records, made cheap by one trick. `xglCdGetFilePos` works in these steps.
+records, made cheap by the depth and length test described below.
+`xglCdGetFilePos` works in these steps.
 
 1. A leading `data\` is dropped from the requested path. Many path strings
    in the code start with this directory name, and the archives do not have
@@ -377,7 +373,7 @@ records, made cheap by one trick. `xglCdGetFilePos` works in these steps.
    left alone, because that form names a file on the development host.
 3. The directories in memory are searched in order: group 00 first, then the
    story group. The first match wins. No path exists in both groups of a
-   disc, so the order never decides anything on these discs.
+   disc, so the order does not matter on these discs.
 4. A path found in no directory is looked up as a loose file of the disc, in
    upper case and with the ISO 9660 version suffix (`\NAME;1`). This is how
    `XENOSAGA.00` itself, `SYSTEM.CNF`, the overlays and the IOP modules are
@@ -442,7 +438,7 @@ tails of the two discs match the pattern byte for byte (8,558 in group 00,
 209 in group 10, 162 in group 20, with group 00 counted once per disc). The
 remaining files end exactly on a sector border. No code reads the pattern.
 
-The padding has one visible effect. Because the reader always reads whole
+Because the reader always reads whole
 sectors, the bytes behind the end of a file in memory are this text and not
 zeros. A parser must take the size of a file from the directory and never
 from a terminator behind the data.
@@ -550,8 +546,7 @@ decides where the stored bytes are read to. A read with mode bit 1
 A script image is the compiled form of one script. The file is read into
 memory without any conversion and the virtual machine runs it where it lies.
 All offsets in the file count from its first byte. The machine that runs the
-code is described in [The SB virtual machine](../scripting/sb-vm.md). This
-section describes the file.
+code is described in [The SB virtual machine](../scripting/sb-vm.md).
 
 The same format is used by two sets of files. The 352 files `cf\scNNNN.sb`
 are the scripts of the places and cutscenes. The 113 files
@@ -666,7 +661,7 @@ The name table gives names to code positions. It has `name_count` entries of
 In all files the entries are sorted by rising code position, and the strings
 lie in the same order directly behind the entries.
 
-The files show what the table is for. Every position that a script starts as
+Every position that a script starts as
 a thread has a name: all 3,768 thread-start instructions of the 465 files
 push a position that is in the name table. No function that is called with
 the call instruction has one. The table is therefore the list of the threads
@@ -758,7 +753,7 @@ think scripts were stored under the names of the maps they belong to.
 
 ### A whole file
 
-`cf\sc7099.sb` is 176 bytes long and shows every section except the name
+`cf\sc7099.sb` is 176 bytes long and contains every section except the name
 table. It belongs to place 7099, a step of the story flow that sets a flag
 and plays a movie.
 
@@ -809,8 +804,8 @@ natives `runtime.setFlag` and `runtime.mpeg2` are described in
 
 The virtual machine defines 46 opcodes, and several of them do the same
 thing. Four opcodes push their operand, two skip it, and eight push a small
-constant. The code of the machine cannot tell why. The 465 compiled scripts
-can: the script compiler uses each of these opcodes for one kind of value.
+constant. The code of the machine does not say why, but the 465 compiled scripts
+do: the script compiler uses each of these opcodes for one kind of value.
 
 ### Opcode use
 
@@ -877,7 +872,7 @@ local (`0x1B`), the yield (`0x1D`), the increment and decrement of a local
 has only one conditional jump and builds every condition for it. A loop that
 must give up the frame uses a wait and never the yield.
 
-Two opcodes carry the whole weight of the format. The integer push `0x04` and
+The integer push `0x04` and
 the type word `0x28` together make up 57 percent of all instructions, because
 every argument of every native call is a pair of them.
 
@@ -920,12 +915,12 @@ constant `SCRIPT_ARG_STRING` of `src/main/talk_natives.c`: a first argument of
 another type is taken as a list of strings in the globals. `talk.msgDtl`,
 `talk.menuAddItem`, `runtime.setNumber` and `uwamono.setKowaremonoAll` make
 the same test on one of their arguments.
-Types 4 and 5 are never tested by the code. They are what the compiler knew
-about the argument.
+Types 4 and 5 are never tested by the code. They probably record what the
+compiler knew about the argument.
 
 The opcode `0x26` is the constant 0 in expressions and the value word of an
-omitted argument. The opcode `0x27` pushes the same number, and the files
-show the reason for having both: `0x27` is the type word, `0x26` the value.
+omitted argument. The opcode `0x27` pushes the same number, and the scripts
+use the two differently: `0x27` is the type word, `0x26` the value.
 
 ### The shape of a native call
 
@@ -958,7 +953,7 @@ the two shifts, the six comparisons and the logical `and` and `or`. The
 negation operator never occurs. A negative constant is stored as a negative
 operand.
 
-A `switch` has a striking form. The compiler first emits the bodies of the
+In a `switch` the compiler first emits the bodies of the
 cases, each ended by a jump to the end. In front of them stands a jump to the
 switch instruction, which comes last, and its targets point back at the
 bodies. An empty case is a lone jump to the end, and the default target is
@@ -977,7 +972,7 @@ one more such jump.
   000D7  ...                          behind the switch
 ```
 
-`resParseJumpTarget` relies on exactly this shape when it reads the exits of
+`resParseJumpTarget` relies on this shape when it reads the exits of
 a place from the `mapjump` thread: it follows the first jump to the switch
 and then reads the body of every case.
 
@@ -1076,11 +1071,11 @@ sequenceDiagram
     N->>N: use the text
 ```
 
-### What the strings are
+### Kinds of strings
 
 The libraries hold every string of a script, whatever it is for. Dialogue is
 the largest part, but file names, voice stream names and effect names are
-strings as well. The native that receives a key shows the kind of the string.
+strings as well. The kind of a string depends on the native that receives its key.
 
 | Native that takes the string | References | Kind of string | Example |
 | --- | ---: | --- | --- |
@@ -1129,15 +1124,15 @@ contents, and the 113 files of `model\map\en\` have 71.
 
 The executable provides 268 natives in 17 tables (see
 [Native functions](../scripting/natives.md)). The import sections of the 465
-scripts show which of them the shipped game really uses. Every call
+scripts show which of them the shipped game uses. Every call
 instruction was counted, so the numbers below are call sites in the code, not
 calls at run time.
 
 ### Imports against the tables
 
-The two sides fit without a gap. The scripts import 227 different natives.
+The scripts import 227 different natives.
 All 227 exist in the tables of the executable, so no script asks for a name
-that the game does not provide. This matters because `sbLinkImage` fails on
+that the game does not provide. `sbLinkImage` fails on
 the first unknown import, and a failed link stops the game. In the other
 direction, 41 natives of the tables are imported by no script.
 
@@ -1162,7 +1157,7 @@ direction, 41 natives of the tables are imported by no script.
 | `Samplefade` | 5 | 0 | 0 | 0 | 0 | `ColorSet`, `Fadein`, `Fadeout`, `Colorfade`, `Colorfade2` |
 | All | 268 | 155 | 82 | 114,504 | 88,445 | 41 natives |
 
-The place scripts and the battle scripts use separate worlds. The place
+The place scripts and the battle scripts mostly use different natives. The place
 scripts import natives of 14 owners and never `bat`. The battle scripts
 import only `bat`, `camera` and `math`. This matches the two native sets that
 the engine registers, the field set and the battle set. The two sets overlap
@@ -1204,7 +1199,7 @@ The 41 unused natives fall into a few groups.
   `menu.umnReturn`, `uwamono.setCollisionScale`, `id.preload`, `talk.resume`
   and `talk.enableFlags`.
 
-The debug owner `samp` is not dead. 17 place scripts still call
+The debug owner `samp` is still in use: 17 place scripts call
 `samp.fontPut` and 3 call `samp.padRead`.
 
 ### Call sites of every native
@@ -1444,8 +1439,7 @@ in front of each call.
 | `bat.createEffectPos` | 0 | 0 | 2 | 1 | 3 |
 | `bat.initLight` | 0 | 0 | 1 | 1 | 0 |
 
-Some lines of this table say something about the natives themselves. The
-argument counts confirm the optional arguments that the C code allows:
+The argument counts confirm the optional arguments that the C code allows:
 `runtime.jumpCF` is called with 2, 3 and 4 arguments, `objx.move` with 5 and
 7, `enepc.setParamsAll` with 15, 16, 17 and 20. `cfe.setMes` is always called
 with 5 arguments, so the 3-argument form that the code also accepts is never
@@ -1456,8 +1450,8 @@ used. `cfe.stKyMp` is called with 6 arguments in 3,756 places and with 5 in
 
 A script is a set of threads. The first thread starts at the `entry` word,
 and every further thread is started by the script itself with opcode `0x16`.
-Each started thread has an entry in the name table, so the tables are a
-census of what the scripts do.
+Each started thread has an entry in the name table. The table below counts
+those entries.
 
 | Set | Files with a name table | Entries | Different names |
 | --- | ---: | ---: | ---: |
@@ -1493,7 +1487,7 @@ the map, for example `uro_010_think` and `uro_010_cam`.
 
 ### How a handler thread waits for events
 
-The place scripts show how the event system of the engine is used. The
+The
 engine sends a message to a thread when something happens on the map, and the
 script says which thread wants which kind of message with
 `runtime.message(slot, thread)` (see
@@ -1511,7 +1505,7 @@ The second argument has type 4 and is the code position of the thread.
 | 8 | 21 | `GetItem` | An item was picked up |
 
 Slots 0 and 7 are registered by no script. The events the engine sends on
-them therefore reach nobody in the shipped game.
+them therefore reach no script in the shipped game.
 
 Every handler has the same body. It asks for the next message of its own
 queue with opcode `0x20`. The instruction copies the message into a record of
@@ -1720,8 +1714,7 @@ any script.
 | 23 | `cfe.stFdOut(30)` | 80 | `scene` |
 | 24 | `cfe.destroy` | 93 | `scene` |
 
-Three points of this order are worth stating, because the code of the
-natives does not force them.
+The code of the natives does not force three points of this order.
 
 - The frame range is set right after `cfe.init`, before anything is loaded.
 - The loaders run in the order map, actors, motions, effects, monitors,
@@ -1732,7 +1725,7 @@ natives does not force them.
 
 The scripts do not call `cfe.stFrm` in a loop instruction. The `scene` thread
 runs one pass per frame and ends with opcode `0x1C`, which rewinds it to its
-entry, exactly like an event handler.
+entry, like an event handler.
 
 ```mermaid
 sequenceDiagram
@@ -1810,7 +1803,7 @@ scene:
   002BC  end of the pass
 ```
 
-What follows `cfe.destroy` is the link to the story. 68 cutscenes only jump
+The scripts differ in what they do after `cfe.destroy`. 68 cutscenes only jump
 to the next place. 13 start a battle with `enepc.Encount` and register an
 `EOB` thread, 6 set a control bit with `runtime.System`, and 5 change the
 party with `menu.ptJoin` or `menu.ptLeave`. The last one is `cf\sc8096.sb`,
@@ -1910,7 +1903,7 @@ tests the file size first and starts no read when the file does not exist.
 
 ### Grammar
 
-The files were written by hand in a text editor, and it shows.
+The files were written by hand in a text editor and are not uniform.
 
 - A line ends with a carriage return and a line feed. 221 files use this
   pair on every line, and 93 files have some lines that end with a line feed

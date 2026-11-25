@@ -66,7 +66,7 @@ the same places as sound: scripts, map units and the configuration menu.
 | `src/ov01/handle_table.c`, `include/ov01/handle_table.h` | The six battle bank handles and their places in sound memory |
 | `src/ov01/handle_state.c`, `include/ov01/handle_state.h` | The "uploaded" mark of a battle bank handle and `seVoiceStartTagged` |
 | `src/ov01/data_file_load.c` | Reads the battle sound bank and the unit voice banks and builds the paths of voiced battle lines. The file belongs to [The battle engine](../game/battle-engine.md) |
-| `src/main/yajima_test.c` | `SoundTest`, the developer sound test. It is a useful witness for what the levels mean |
+| `src/main/yajima_test.c` | `SoundTest`, the developer sound test. It is evidence for what the levels mean |
 
 ## 2. Layers
 
@@ -590,8 +590,8 @@ voice id
 
 The top byte (bits 24 to 30) is the bank slot, which the source calls the
 *kind*. The low seven bits are the note number, which selects the sound
-inside the bank. The MIDI channel is not a separate field. It is the low four
-bits of the same number, so sounds 1 and 17 of a bank share channel 1.
+inside the bank. There is no separate MIDI channel field: the channel is the low
+four bits of the same number, so sounds 1 and 17 of a bank share channel 1.
 
 Examples: `0x01000001` is note 1 of bank 1, the menu cursor sound of
 `SYS_SE`. `0x02000011` is note `0x11` of bank 2, the pause sound of `CFS_SE`.
@@ -609,8 +609,8 @@ The bank slot also decides which KORG unit plays the sound.
 | 3 | Voices of bank slot 4, the second map bank | kind 4 |
 | 4 | Every other voice: system sounds, common field sounds, battle sounds | any other kind |
 
-The split has a purpose. `soundSetMuted` sets the volume of units 1, 2 and 3
-to 0 or back to 127. That silences footsteps and the ambient sounds of the
+The split makes partial muting possible. `soundSetMuted` sets the volume of
+units 1, 2 and 3 to 0 or back to 127. That silences footsteps and the ambient sounds of the
 map, while unit 4 with the menu sounds stays audible. The game uses this when
 the main menu opens over the field.
 
@@ -632,9 +632,9 @@ play at `voice_level`. The result is then multiplied by `master_volume`,
 divided by 127 and limited to 127. With the default levels a system sound has
 expression 110 and an ordinary voice has expression 86.
 
-`seVoiceStartDefault(voice)` is `seVoiceStart(voice, -1, 0x40)`. It is by far
-the most used sound call of the game: the main menu alone calls it more than
-a hundred times.
+`seVoiceStartDefault(voice)` is `seVoiceStart(voice, -1, 0x40)`. It is the most
+used sound call of the game, and the main menu alone calls it more than a
+hundred times.
 
 Each message is one 32-bit word. The status byte with the channel is in bits
 8 to 15, the first data byte in bits 16 to 23 and the second data byte in
@@ -683,7 +683,7 @@ messages. A negative volume means `voice_level` here, for every bank slot.
 The function is used for looping sounds whose place or loudness changes.
 
 `seVoiceStop(voice)` queues expression 0, a program change and a note off for
-the note. One-shot sounds are never stopped, they end by themselves. Only
+the note. One-shot sounds are not stopped because they end by themselves. Only
 loops need the stop.
 
 ### System sound numbers
@@ -809,9 +809,8 @@ per voice, and the next positional update sets their level.
 
 ## 10. Footsteps
 
-Footsteps are the most elaborate sound in the field. The sound depends on who
-walks and on the material under the feet, and for other characters also on
-where they are.
+The sound of a footstep depends on who walks and on the material under the
+feet, and for other characters also on where they are.
 
 ### Materials
 
@@ -923,7 +922,7 @@ flowchart LR
 
 ADX is CRI's compressed audio format. An `.adx` file is read from the disc
 and decoded while it plays, so it can be as long as a piece of music or a
-voiced line without taking sound memory. The game keeps exactly two ADX
+voiced line without taking sound memory. The game keeps two ADX
 players, called *sound slots* in the source.
 
 | Slot | Buffer | Reload threshold | Used for |
@@ -948,8 +947,8 @@ slot 0 and 70 for slot 1.
 `soundSlotsReopen` does this for both slots. `soundSlotsRestart` first stops
 each slot and then reopens it. The game calls `soundSlotsRestart` at every
 large change of scene (entering and leaving a battle, leaving a map, the
-title screen, a soft reset), which guarantees that no stream of the old
-scene keeps playing and that the ADX handles start fresh.
+title screen, a soft reset), so that no stream of the old scene keeps
+playing and the ADX handles start fresh.
 
 ### Starting a file
 
@@ -963,10 +962,10 @@ scene keeps playing and that the ADX handles start fresh.
 4. `soundSlotStartFile(index, key)` sets the loop flag with
    `ADXT_SetLpFlg(id, 1)` and starts playback with `ADXT_StartFname(id, key)`.
 
-ADX believes it opens a file called, for example, `0004a2c0.00000310`. The
-disc layer has taught CRI's file system to read such a name as "this many
-sectors from this sector", which is how one reader serves both the game's
-archives and CRI's streams. That mechanism is described in
+ADX opens what looks to it like a file called, for example,
+`0004a2c0.00000310`. The disc layer makes CRI's file system read such a name
+as "this many sectors from this sector", which is how one reader serves both
+the game's archives and CRI's streams. That mechanism is described in
 [Files and resources](files-and-resources.md).
 
 The loop flag is always set. Whether a file really loops depends on the loop
@@ -1062,9 +1061,9 @@ ramps, one curve and two mute functions.
 default `master_volume` of 110 the music runs at 97, a system sound at 110,
 an ordinary sound effect at 86 and ADX slot 0 at 86.
 
-Unit 0 is special. The game uses the volume of KORG unit 0 as its master
-volume control (`seVolumeSet`), and unit 0 is also the unit that plays the
-sequenced music. A music fade is therefore a fade of this value.
+The game uses the volume of KORG unit 0 as its master volume control
+(`seVolumeSet`), and unit 0 is also the unit that plays the sequenced music.
+A music fade is therefore a fade of this value.
 
 ### Ramps
 
@@ -1198,7 +1197,7 @@ footsteps go silent, the effect depth drops to 0 and the music stream in ADX
 slot 0 is paused unless a script holds it. Leaving the pause does the reverse
 and plays the same sound again.
 
-The order matters. On entering, the sound is queued before the mute. On
+On entering, the sound is queued before the mute. On
 leaving, the mute is lifted first. In both cases the pause sound itself is
 heard, because it plays on unit 4, which is never muted.
 
@@ -1273,8 +1272,7 @@ on slot 0 and writes the default levels with `soundSetDefaults()`.
 
 Field and event scripts reach sound through twelve natives of the main
 executable's table `runtimeNativeTable`. How natives are registered and how
-they read arguments is described in [Natives](../scripting/natives.md). This
-section says what each one does to the sound layer.
+they read arguments is described in [Natives](../scripting/natives.md).
 
 | Native | Function | Arguments | Effect |
 | --- | --- | --- | --- |
@@ -1342,9 +1340,7 @@ active. While paused, every frame pauses both ADX slots and calls
 during the pause skips the cutscene: both slots are stopped and unpaused,
 `seSetMuted(1, 0)` and `seVolumeSet(0, 0)` leave the music running but
 silent, and the pause sound plays. The script that follows the cutscene sets
-the volume again.
-
-`cfe.destroy` stops both ADX slots when a cutscene ends.
+the volume again. `cfe.destroy` stops both ADX slots when a cutscene ends.
 
 ```mermaid
 sequenceDiagram
@@ -1651,8 +1647,7 @@ flowchart TD
 `src/main/m_se_obj.c` looks like a sound file by its name, but `MSe` is not
 "sound effect". It is a pool of visual effect objects that the battle
 overlay's `MEf` effects are built from. It is covered in
-[Battle effects](../game/battle-effects.md). A short summary follows, so that
-the name is not mistaken.
+[Battle effects](../game/battle-effects.md).
 
 The pool is 127 slots (`MSE_OBJ_SLOTS`) of `0x800` bytes each at the fixed
 address `0x01FB0000`. `MSeObjInit` clears it and is called when the battle
@@ -1679,8 +1674,7 @@ that turns one unit vector onto another. It belongs to
 ## 22. The IOP modules
 
 Three IOP modules produce the sound. None of them is game code. The game
-only loads them and talks to them through the two linked client libraries,
-so this section describes them from the EE side.
+only loads them and talks to them through the two linked client libraries.
 
 | Module | Loaded as | Arguments | Role |
 | --- | --- | --- | --- |

@@ -54,7 +54,7 @@ without running it).
 
 ## The parts of the machine
 
-A short map of the parts helps before the details. The machine has four kinds
+The machine has four kinds
 of state. The first is the **native registry**: two arrays that hold every
 owner name and every method the engine has registered. The second is the
 **image**: the script file as it was read from the disc, patched once by the
@@ -185,8 +185,7 @@ of a NUL-terminated name counted from the start of the name table, and `value`.
 the reverse and returns the name of a value, or null. The values are code
 positions. `sbThreadEnqueueByName` uses the value as the entry of a thread, and
 `resParseJumpTarget` adds the value of the name `mapjump` to the start of the
-code to find that routine. The table therefore names the entry points of the
-script.
+code to find that routine.
 
 The **imports** start at `import_offset`. There are `import_count` 32-bit
 words, and the name strings follow directly after the last word. Each word
@@ -322,11 +321,10 @@ flowchart TD
 ```
 
 The native id is `(owner index << 16) + method index`. Both indices are
-positions in the registry at the moment of linking. This has an important
-consequence that the engine respects with care: a linked image is only valid
-as long as the registry holds the same owners in the same order. The section
-[The script around a battle](#the-script-around-a-battle) shows where this
-matters.
+positions in the registry at the moment of linking, so a linked image is only
+valid as long as the registry holds the same owners in the same order. The
+section [The script around a battle](#the-script-around-a-battle) shows where
+the engine relies on this.
 
 ## Natives
 
@@ -480,14 +478,13 @@ The native returns an integer and may set the status word.
 Every native call leaves exactly one result word on the stack, also when the C
 function has nothing useful to return. Most natives return 1 for success.
 
-The status word is the only waiting mechanism for natives, and it makes
-waiting very simple to write. A native that waits for something checks a
+The status word is the only waiting mechanism for natives. A native that waits for something checks a
 condition and sets the status when the condition is not met yet.
 `cameraWaitMoveRef` sets it while the camera movement fraction is below 1.0.
 `msgPutWait` sets it while the battle message is still shown.
 `loadWaitEffect` sets it while effect files are still loading.
 `slotWinGetResult` sets it while the player has not chosen yet. The script
-just calls the native, and the call takes as many frames as it needs.
+calls the native, and the call takes as many frames as it needs.
 
 ```mermaid
 sequenceDiagram
@@ -572,7 +569,7 @@ image. A script releases a thread with opcode `0x17`.
 `sbThreadSuspend` and `sbThreadResume` set and clear `SB_THREAD_SUSPENDED` in
 the status of one thread, and `sbThreadsSuspend(key)` and
 `sbThreadsResume(key)` do it for every thread of an image. A suspended thread
-keeps all its state. It is just not run.
+keeps all its state. It is not run.
 
 ```mermaid
 stateDiagram-v2
@@ -598,7 +595,7 @@ stateDiagram-v2
 `sbRunAll` is the only entry point for running scripts. It walks the thread
 table from record 0 to record 79 and calls `sbRun` for every record that has
 an image and does not have `SB_THREAD_SUSPENDED` set. It does not look at which
-image a thread belongs to. Whatever is in the table runs.
+image a thread belongs to, so every thread in the table runs.
 
 The threads are cooperative. `sbRun` keeps executing instructions of one
 thread until an instruction asks to stop, and only then does `sbRunAll` go to
@@ -638,7 +635,7 @@ instruction know that this is not its first run: opcode `0x1E` uses it.
 Result 2 comes from opcode `0x1C`, from opcode `0x17` when a thread released
 itself or named a thread that does not exist, and from opcode `0x16` when no
 free record was left. The rewind to the entry does not release the thread and
-does not reset its stack. A thread that reaches `0x1C` simply runs its body
+does not reset its stack. A thread that reaches `0x1C` runs its body
 again in the next frame. This fits the way the engine talks to scripts: a
 handler thread can check its message queue, act on a message if there is one,
 and end, once per frame. The source does not show the scripts themselves, so
@@ -718,7 +715,7 @@ locals of the callee will start. The three pushed words are the header of the
 new frame.
 
 **Argument pushes.** The caller then pushes the arguments of the call. They
-land directly above the header, which is exactly where the callee's locals
+land directly above the header, which is where the callee's locals
 start. The arguments are therefore the first locals of the callee.
 
 **Opcode `0x12`, call.** It loads `frame` from local -1 of the current frame,
@@ -834,8 +831,6 @@ operand.
 | `0x2C` | `sbPushConst5` | 1 | | `→ 5` | Push 5 |
 | `0x2D` | `sbPushConst6` | 1 | | `→ 6` | Push 6 |
 
-Some notes on the table.
-
 The four push instructions `0x03`, `0x04`, `0x06` and `0x07` have identical
 handlers. Each pushes its operand word. The two instructions `0x02` and `0x05`
 do nothing and skip their operand. The VM does not need the difference, so the
@@ -915,13 +910,13 @@ values must be sorted in rising order. A match sets `pc` to the target of that
 pair. Without a match `pc` becomes the default target. All targets are
 absolute code positions.
 
-`sbOpLength` returns `4 * count + 5` for this opcode, which is the reason why
+`sbOpLength` returns `4 * count + 5` for this opcode, which is why
 it takes the first operand as a parameter. The linker and
 `resParseJumpTarget` both rely on it to step over a switch.
 
 ## Waiting
 
-A thread can stop in four ways, and each fits a different need.
+A thread can stop in four ways.
 
 **A waiting native.** The native sets its status word to 1. The call is
 repeated each frame until the native leaves the status at 0. This is how a
@@ -1093,7 +1088,7 @@ language that the released scripts do not use.
 `sbFatalReport(thread, thread->pc)` and then loops forever.
 `sbFatalReport` in `src/ov01/sb_natives.c` is an empty function. Its
 parameters, the thread and the program counter, show what a development build
-printed there.
+probably printed there.
 
 | Cause | Detected in |
 | --- | --- |
@@ -1112,9 +1107,7 @@ a library without the `SBL` magic in `sbLibraryLink`, and a failed link in the
 battle step `ov01StepSceneScript` and in the two development loaders. The map
 loader uses a debugger trap (`DEBUG_BREAK`) for a failed link instead.
 
-There is no recovery from any of these. The scripts on the disc are expected
-to be correct, and the checks exist to stop at a known place when they are
-not.
+There is no recovery from any of these.
 
 ## A machine that lives in the overlay
 
@@ -1133,8 +1126,8 @@ from inside the same overlay. The field code in the main executable calls it
 too: `mapSceneScriptLoad` calls `sbInit`, `sbLibraryLink` and `sbStartImage`,
 the frame loop of `Game` calls `sbRunAll`, and every field native in
 `src/main/` calls `vmArgGet`, `vmKeyedEntryGet` or `sbSlotJumpRequest`. These
-are direct calls to fixed addresses inside the overlay. Several things follow
-from that.
+are direct calls to fixed addresses inside the overlay, and they have these
+consequences:
 
 - **Overlay 1 must be loaded for the whole play session.** The field cannot
   run a single frame of script without it. The battle engine is therefore
@@ -1252,8 +1245,8 @@ instructions with `sbOpLength`, follows the first jump (`0x0E`) to a switch
 (`0x25`), and for each case of the switch simulates the push instructions on a
 small private stack until it meets a call (`0x15`) of the native `runtime` /
 `jumpCF`, whose id it gets from `sbFindNative`. The pushed argument tells it
-which place the case leads to. The function shows that the code format is
-regular enough to be analysed without the VM, and it depends on the image
+which place the case leads to. It can do this because the code format is
+regular enough to be analysed without the VM. It depends on the image
 being linked, because it compares native ids. Its results belong to
 [Map and units](../game/map-and-units.md).
 

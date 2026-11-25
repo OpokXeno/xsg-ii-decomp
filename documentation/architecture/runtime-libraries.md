@@ -13,10 +13,8 @@ the game code itself.
 The game reaches the hardware almost only through these libraries. It reads
 the disc through CRI's file system, plays music through CRI's ADX player and
 sound effects through the KORG client, decodes movies with Sofdec, and
-builds its display lists with Sony's packet library. This page shows where
-the libraries sit in the executable, how the program starts through them,
-which parts the game calls and from which files, and which modules run on
-the IOP, the console's second processor.
+builds its display lists with Sony's packet library. Some of the libraries
+run as modules on the IOP, the console's second processor.
 
 [← Back to the overview](../README.md)
 
@@ -42,7 +40,7 @@ the game files that form the border to them.
 | `src/main/script_load.c` | The only callers of `malloc` and `free` |
 | `src/ov01/scene_load.c` | The only callers of the kernel thread calls |
 
-## Where the libraries are
+## Library zones
 
 The libraries sit in two blocks at the two ends of the code section. The
 game's own code lies between them, from `InitializeSystem` at `0x00194638`
@@ -55,7 +53,7 @@ everything else depends on last.
 
 The zone edges below come from the layout of the executable. The addresses
 inside a zone are the first functions of each library that the game calls,
-so they mark where a library is, not exactly where it starts.
+so they locate each library only approximately.
 
 ```
 .text of SLUS_208.92 (0x00120000 - 0x002B3740)
@@ -254,13 +252,13 @@ of them directly:
 | `CreateThread`, `StartThread`, `ExitDeleteThread` | `src/ov01/scene_load.c` | The load thread of the battle engine |
 
 The game code of the main executable creates no threads. `xglSleep`, the
-function that ends a frame, simply calls the renderer, the disc service and
+function that ends a frame, calls the renderer, the disc service and
 the studio update in turn. Only the battle overlay starts a thread, a
 short-lived one that unloads data in the background, with a 4 KiB stack and
-priority 8 (see [memory.md](memory.md#thread-stacks)). The middleware is a
-different matter. The CRI libraries are driven by calls from the game
-(`ADXM_ExecMain`, `ADXM_ExecVint`, `mwPlyExecServer`) and may run threads
-of their own inside the library.
+priority 8 (see [memory.md](memory.md#thread-stacks)). The CRI libraries,
+in contrast, are driven by calls from the game (`ADXM_ExecMain`,
+`ADXM_ExecVint`, `mwPlyExecServer`) and may run threads of their own inside
+the library.
 
 ## The Sony libraries
 
@@ -419,7 +417,8 @@ the game calls that layer. It is described in [audio.md](audio.md).
 ## CRI ADX and Sofdec
 
 The largest library block is the middleware of CRI: 2,778 functions and 364
-KiB of code. It has three faces for the game.
+KiB of code. The game uses it for disc reads, for audio streams and for
+movies.
 
 ### The ADX file system
 
@@ -672,9 +671,9 @@ programs, sound bank files, sequences and players. `spucore=1` tells the
 ADX module which core of the sound chip to use, so that the two sound
 systems do not collide. The KORG driver has 239 functions of its own.
 
-The order matters. `sio2man` must be present before the card and controller
-drivers that use it, and `libsd` before the two sound modules that build on
-it.
+The order matters, because `sio2man` must be present before the card and
+controller drivers that use it, and `libsd` before the two sound modules
+that build on it.
 
 ```mermaid
 flowchart TD
@@ -701,14 +700,14 @@ flowchart TD
     SIO --> PORTS[("controller and<br/>memory card ports")]
 ```
 
-The disc holds no hard disk or network modules. The HDD functions of
+The disc contains no hard disk or network modules. The HDD functions of
 `xgl_hdd.c` and the `pfs0:` reads need the HDD drivers on the IOP, but no
 recovered EE function loads them by name. They are possibly part of the
 `IOPRP271.IMG` image or provided by the console's own system software. This
 is not clear from the code. The network modules that `UsbInit` asks for are
 missing from the disc altogether.
 
-## How the game sees the libraries
+## Declarations and callbacks
 
 For the game's code a library function is an ordinary external C function.
 Each source file declares the functions it calls, with the usual
@@ -720,8 +719,7 @@ The libraries call back into the game through function pointers only. The
 vertical blank callbacks (`xglRenderVSyncCallback`, `soundVSyncCallback`)
 are registered with `sceGsSyncVCallback`. The interrupt handlers go through
 `AddIntcHandler` and `AddDmacHandler`. The KORG client takes a DMA transfer
-callback from the movie player. This one-way structure is what lets the
-overlays work without library code of their own: they call the library
-copies in the main executable at fixed addresses, and nothing in a library
-ever needs the address of an overlay function that it was not handed at run
-time.
+callback from the movie player. The overlays therefore need no library
+code of their own. They call the library copies in the main executable at
+fixed addresses, and a library only calls an overlay function whose address
+it was handed at run time.

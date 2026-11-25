@@ -279,7 +279,7 @@ it and marks it. It returns null when all 6144 nodes are taken.
 track to its last key.
 
 A whole cutscene, with all tracks of all objects together, can hold at most
-6144 keys. Nothing frees single keys during play. The pool is dropped as a
+6144 keys. No script command frees single keys during play. The pool is dropped as a
 whole when the next `cfe.init` allocates and clears a new one.
 
 ### Building a track
@@ -347,7 +347,7 @@ The step is written as a 2-D vector in 8.8 fixed point and normalized to unit
 length by `cfeEntryNormalizeDirs`, which calls `cfeNormalizeFixedVec2` for each
 pair. A zero length counts as 0.000001 to avoid a division by zero. Both
 tangents of a key start equal, so the curve passes smoothly through it. This
-is the classic Catmull-Rom choice of tangent.
+is the Catmull-Rom choice of tangent.
 
 `CFE_TRACK_LINEAR` changes this. On a middle key the incoming tangent becomes
 the straight step from the previous key, and the previous key's outgoing
@@ -433,7 +433,7 @@ sets the limits with `cfe.stStrtFrm` (`cfeRangeSetMin`) and `cfe.stEndFrm`
 `cfeRangeSetValue` stores a frame and clamps it to the range.
 `cfeCmdStepFrame` calls it with the script's time at the start of every frame.
 
-The start frame matters in several places. `cfeRangeGetMin` marks the first
+`cfeRangeGetMin` marks the first
 frame of the scene: on that frame the actors get their motion set even when
 it did not change, the opening fade-in starts and the voice stream is
 prepared. The pause button only works 31 frames after it.
@@ -503,7 +503,7 @@ is a flag: nonzero adds the key with `CFE_TRACK_LINEAR`.
 | `stKyScrEff` | `cfeCmdSetScreenEffectKey` | slot, track, frame, linear, 8.8 value | `cfeScreenEffects[slot].source[track]` |
 | `stKySnd` | `cfeCmdSetSoundKey` | sound, track, frame, linear, 8.8 value | `cfeSndRecords[sound].track[track]` |
 
-Note that the camera command has its own argument order and takes a key mode
+The camera command has its own argument order and takes a key mode
 where the others take a linear flag. None of the setters checks the index or
 the track number against the table size.
 
@@ -518,7 +518,8 @@ the track number against the table size.
 
 ## Starting a scene: `cfe.init`
 
-`cfeCmdInit` turns the field into an empty stage. It works in this order:
+`cfeCmdInit` empties the field so that the scene can be built. It works in
+this order:
 
 1. It waits until the disc service has nothing pending
    (`xglCdServiceIfPending`).
@@ -543,8 +544,6 @@ the track number against the table size.
    from an empty pool.
 9. It sets the state of studio camera 0 to 1 and clears the screen fade with
    `fadeClear`.
-
-After this the script loads its cast.
 
 ## Actors
 
@@ -679,8 +678,8 @@ because later steps use earlier results.
     is released from its current parent (`XenoActorReleaseChild`) and appended
     to the given joint of the parent actor
     (`XenoActorAppendChildOnJoint`). With a negative index it is only
-    released. This happens on every frame. It is how a character holds a prop,
-    and how the prop is let go.
+    released. This happens on every frame. It is most likely how a character
+    holds a prop and lets it go.
 11. The focus direction and `firstWord` are sampled.
 12. `cfeRecordListSample` samples the visibility track of every model part and
     sets or clears bit `i` of `actor->visibility` for part `i`.
@@ -1083,8 +1082,7 @@ function calls `seVolumeSet(value, steps)` with
 moves to each new key value over a number of steps that grows with the size
 of the change.
 
-Voices are not part of the sound record. They belong to the messages, which
-the next section covers.
+Voices are not part of the sound record. They belong to the messages.
 
 ## Messages, subtitles and voices
 
@@ -1121,7 +1119,7 @@ the function prints the font setup string
 `$bg3;$prop1;$han1;$xx0,22;$xx1,8;$xx2,0;` so that the width is measured in
 the caption style.
 
-A text that starts with `@` gets special treatment. The `@` is removed and a
+A text that starts with `@` is handled differently. The `@` is removed and a
 space is put in front of the first line, before its two header bytes. That
 leading space is a marker. It is tested when the subtitle is drawn.
 
@@ -1154,12 +1152,12 @@ The game has two stream slots, 0 and 1 (see
 
 Only the first record's file is ever assigned. A scene thus has one voice
 stream that is cued up before the first frame and released at the right
-moment, which keeps the voices in sync with the picture regardless of disc
-seek times.
+moment, which most likely keeps the voices in sync with the picture whatever
+the disc seek times.
 
 ## One frame: `cfe.stFrm`
 
-`cfeCmdStepFrame` is the heart of the player. The script passes the current
+`cfeCmdStepFrame` is the per-frame function of the player. The script passes the current
 time and gets the next time back. In normal play the result is `time + 1`.
 While paused the result is the same `time`, so the scene stands still. After
 a skip the result is `time + 30000`, far past the end of any scene, and the
@@ -1276,7 +1274,7 @@ one.
 
 ## The CFEventTool leftovers
 
-Several parts of the `cfe` files serve an authoring tool and not the game.
+Several parts of the `cfe` files serve an authoring tool.
 
 `src/main/cfeFileControl.c` manages one large text buffer called `pFileTemp`
 (`cfeFileTemp`). `cfeFileTempInit(buffer, size)` installs and clears it.
@@ -1286,8 +1284,8 @@ level. `cfeFileLogBlockBegin` writes `{` and indents, `cfeFileLogBlockEnd`
 unindents and writes `}`. `cfeFileTempWrite(name)` saves the buffer as a file
 through `xglDebFileWrite`, and `cfeFileTempRead(name, &buffer)` loads a file
 into it and asserts that it is smaller than `MAX_OF_FILESIZE` (`0x60000`).
-This is a writer and reader for brace-structured text files, the kind of file
-an editor saves a scene in. In the retail game only two developer screens
+This is a writer and reader for brace-structured text files, most likely the
+kind of file an editor saves a scene in. In the retail game only two developer screens
 install the buffer, `src/main/ysegf.c` and `src/main/yg2path.c`, both with
 `0x60000` bytes. `cfeFileClose`, `cfeFileOpenWrite`, `cfeFileOpenRead`,
 `cfeFileWrite` and `cfeFileRead` are thin wrappers over `sceClose`, `sceOpen`,
@@ -1306,7 +1304,7 @@ own text file.
 towards a direction vector and seen from the active camera, in a corner of
 the screen. `cfeDrawRotationGrid` draws the same grid turned by two angles.
 Both shade the lines between two colours and use `cfeDrawLine`, which queues
-one Gouraud-shaded GS line. They are gizmos that show a light direction or a
+one Gouraud-shaded GS line. They are most likely gizmos that show a light direction or a
 camera orientation in an editor view.
 
 `src/main/test_129.c` holds the entry to the tool. `testMenuRun` is a small
@@ -1450,7 +1448,7 @@ callback and reopens the game's stream slots with `soundSlotsReopen`.
 
 The list of maps without the closing fade-out is `0x1B60`, `0x1B6C` to
 `0x1B72`, `0x1B81`, `0x1B89` and `0x1B8D` to `0x1B91`. On those maps the last
-picture of the movie stays up for whatever follows.
+picture of the movie most likely stays up for whatever follows.
 
 Each pass of the frame loop does the following:
 
@@ -1608,9 +1606,8 @@ which is the trace of an `@` line.
 
 ## Cutscenes, scripts and events
 
-The three scripting layers divide the work as follows.
-
-The scene resource script (see [events.md](events.md)) is the outer layer. It
+The scene resource script (see [events.md](events.md)) is the outermost of three
+scripting layers. It
 says which files a map or event needs and can play a movie directly with
 `;mpeg2`.
 
@@ -1620,8 +1617,8 @@ down. Because the frame loop is in the script, a script can also do other
 things between two `stFrm` calls, such as starting a movie with
 `runtime.mpeg2` or changing game flags.
 
-The `cfe` plug-in is the stage machinery. It knows nothing about the story.
-It only stores keys and replays them.
+The `cfe` plug-in is the stage machinery: it has no story logic
+and only stores keys and replays them.
 
 ```mermaid
 flowchart TD
@@ -1635,7 +1632,7 @@ flowchart TD
     Mp --> Back
 ```
 
-A real-time cutscene and a movie look the same to the player in three
+A real-time cutscene and a movie behave the same for the player in three
 respects, and the code keeps them consistent by hand: START pauses with the
 same sound `0x2000011`, TRIANGLE on the pause screen skips, and the subtitle
 option `caption_all` with the `@` exception decides which lines are shown.

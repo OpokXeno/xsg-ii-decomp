@@ -277,7 +277,7 @@ interaction while a window is up.
 
 ## One frame of the message system
 
-The message system does not update or draw its slots at the place where the
+The message system does not update or draw its slots where the
 game loop calls it. The loop only handles the pad and then queues the slots.
 The real work runs later in the frame from a hook.
 
@@ -399,9 +399,8 @@ item notice before a new message starts.
 
 ### The opening curve
 
-While a slot opens or closes, its frame is not simply scaled. The frame is
-drawn at full size and clipped by a scissor rectangle that grows from the
-centre of the window. The half width and half height of that rectangle come
+While a slot opens or closes, its frame is drawn at full size and clipped by
+a scissor rectangle that grows from the centre of the window. The half width and half height of that rectangle come
 from a curve through three **control points**, stored as float pairs in
 `grControlPoints` (`src/main/msg_slot_center.c`).
 
@@ -779,7 +778,7 @@ message below does not react to the pad while the menu is up.
 ### Cursor, sweep and scroll
 
 `msgWindowMoveCursor(window, delta)` moves the selection. For a plain menu it
-calls `msgWindowStepCursor`. The function refuses a new move while the bar is
+calls `msgWindowStepCursor`. The function ignores a new move while the bar is
 still travelling (`MSG_WIN_SWEEP`). Otherwise it adds `delta` to `cursor` and
 wraps the result into the range 0 to the last line. It then starts the
 **sweep**: the bar travels from its current pixel position to
@@ -1076,8 +1075,8 @@ and `slotWinGetResult` polls it. Scripts use it wherever the player must dial
 in a number. The natives are listed in
 [Script natives](../scripting/natives.md).
 
-`msgChoiceOpen(value, digits)` calls `timecodeStartAtFrame`, which refuses
-when `msgChoice` is still active. Otherwise it initialises the slot as type
+`msgChoiceOpen(value, digits)` calls `timecodeStartAtFrame`, which does
+nothing when `msgChoice` is still active. Otherwise it initialises the slot as type
 3, gives it the frontmost depth, stores the value, starts the opening
 animation, selects mode 0 with four digits and marks it editable (2). Then
 `timecodeSetDigits` applies the requested digit count and lays the box out.
@@ -1240,7 +1239,7 @@ flowchart TB
 
 ## Easing helpers
 
-Every sliding movement of the message system uses the same half cosine. A
+The sliding movements of the message system use the same half cosine. A
 value moves from `from` to `to` while an angle runs from 0 to 180 degrees:
 
 ```text

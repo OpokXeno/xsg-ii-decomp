@@ -80,7 +80,7 @@ The units of a battle stand in the table `unitTbl` of `src/ov01/unit_tbl.c`. It 
 | `busyUnitChk(side)` | Units that are up and still have flag 0x1 set, which means their turn or reaction is still running |
 | `unitNumBusyGet(side)` | Units whose command queue is not empty or whose effect is still playing |
 
-`UNIT_FLAG_DOWN` (0x4) marks a defeated unit. The name is unlucky, because the game also has a state called Down for a unit that was knocked to the ground and is still alive. This page writes "defeated" for the flag and "Down" for the state.
+`UNIT_FLAG_DOWN` (0x4) marks a defeated unit. The name is misleading, because the game also has a state called Down for a unit that was knocked to the ground and is still alive. This page writes "defeated" for the flag and "Down" for the state.
 
 ### The stat block
 
@@ -219,7 +219,7 @@ This is why the party's numbers survive from battle to battle and are also avail
 
 `ov01SceneEnter` does three things. It turns frustum culling off for the scene with `xglCullingIgnore`, it calls `ov01SceneInit` and it starts the step chain with `ov01StepChainStart`.
 
-`ov01SceneInit` resets every subsystem of the battle in a fixed order. The order matters little for the rules, but the list shows what a battle consists of.
+`ov01SceneInit` resets every subsystem of the battle in a fixed order, listed below. The order matters little for the rules, and the list also shows what a battle consists of.
 
 | Call | Resets |
 | --- | --- |
@@ -317,7 +317,7 @@ The default party table `ov01PartyTable` holds the keys 1, 4 and 5. It is overwr
 
 Model data is unpacked by a separate thread so that the frame loop keeps running. `ov01LoadBlockStart` and `ov01LoadRequest` fill a `ThreadParam` on the stack and call `CreateThread` and `StartThread`. The thread has a 0x1000-byte stack (`loadThreadStack`), priority 8 and the `gp` value of the main program. Its entry function does the work, sets `ov01LoadDone` to 1 and ends with `ExitDeleteThread`. The await steps poll `ov01LoadIsDone`.
 
-There are two entry functions. `ov01LoadComplete` handles the sound effect block of the battle (`dataBattleSeUpload`). `ov01LoadCompleteForOwner` handles one unit's data slot (`dataSlotVoiceUpload`). `ov01LoadRequest` skips the thread when `handleStateGet` reports that the unit's data is already present. Only one load thread exists at a time, which is why the spawn loops are strictly sequential. Thread basics are described in [xgl](../libraries/xgl.md).
+There are two entry functions. `ov01LoadComplete` handles the sound effect block of the battle (`dataBattleSeUpload`). `ov01LoadCompleteForOwner` handles one unit's data slot (`dataSlotVoiceUpload`). `ov01LoadRequest` skips the thread when `handleStateGet` reports that the unit's data is already present. Only one load thread exists at a time, so the spawn loops run one unit at a time. Thread basics are described in [xgl](../libraries/xgl.md).
 
 ### Start bonuses and the opening line
 
@@ -375,7 +375,7 @@ flowchart TD
 
 ## The turn machine
 
-`tgtSelectStep` in `src/ov01/tgt_select.c` is the heart of the battle. It is called once per frame and returns 1 when the battle is decided. Its state is the global `tgtSelectState`, a `BattleState` of 0x64 bytes that other files reach through `manWorkGet`. The source calls the file "target select", but the function drives the whole turn: who acts, how the command is chosen and how it is executed.
+`tgtSelectStep` in `src/ov01/tgt_select.c` is the turn machine. It is called once per frame and returns 1 when the battle is decided. Its state is the global `tgtSelectState`, a `BattleState` of 0x64 bytes that other files reach through `manWorkGet`. The source calls the file "target select", but the function drives the whole turn: who acts, how the command is chosen and how it is executed.
 
 The machine has four stages. Each stage is a bit of `BattleState.flags`, and `tgtSelectStep` calls the handler of every bit that is set, in this order.
 
@@ -484,7 +484,7 @@ The action stock has four turn slots, two Boost slots and a cursor.
 
 A round is over when the cursor has passed `max` and both Boost slots are empty (`actStockNeedsRefill`). `actStockMake` then builds a new round. The size of the round is half the number of units that can act, rounded up, and at most 4 (`actStockMaxGet`). With three party units and three enemies a round has three turns.
 
-The round is filled by sweeping over the unit table again and again. In each sweep every unit that can act lowers its wait counter by 1 through `calcWctDec`, and by 1 more with a chance of 30 percent. A unit whose counter reaches 0 and that is not already in the round takes the next slot and gets `UNIT_FLAG_STOCKED`. The sweeps repeat until the round is full. The 30 percent roll is what makes the order slightly unpredictable among units of similar speed.
+The round is filled by sweeping over the unit table again and again. In each sweep every unit that can act lowers its wait counter by 1 through `calcWctDec`, and by 1 more with a chance of 30 percent. A unit whose counter reaches 0 and that is not already in the round takes the next slot and gets `UNIT_FLAG_STOCKED`. The sweeps repeat until the round is full. The 30 percent roll adds some randomness to the order among units of similar speed.
 
 ```mermaid
 flowchart TD
@@ -517,7 +517,7 @@ flowchart TD
 
 `tgtSelectTurnEnd` handles the Break states of all units. It first looks at Boost slot 1. If a unit waits there and it is on the same side as the unit that just acted, nothing is reset: the boosted ally will act next and can continue the same Break, Air or Down and the same combo. Otherwise every unit that is not defeated loses its collected zone hits (`unitEntryTableClear`) and its combo (`calcComboReset`), a unit in Down gets `UNIT_CMD_MOVE_RATIO`, a unit in Air gets `UNIT_CMD_MOVE_RAMP`, and `unitStateAdvance` moves the state one step toward normal: Break and Down become normal, Air becomes Down.
 
-This is the code behind a well-known tactic of the game. A broken enemy recovers at the end of the turn, unless the next turn is a boosted ally.
+A broken enemy therefore recovers at the end of the turn, unless the next turn belongs to a boosted ally.
 
 ## The Event Slot
 
@@ -734,7 +734,7 @@ The cursor works on the selection list `curMove` (`struct DataState`, 0xBC bytes
 | `curTgtProcInit`, `curTgtProc` | The target of an ether, item, special or double technique | The candidates of `calcTgtUnitTbl` for the technique's flags, split into party and enemies when both sides are allowed |
 | `curPosProcInit`, `curPosProc` | The Move command | The free battlefield positions (`effectPosIsFree`) |
 
-`curSel` steps the index with Right and Left, wraps at the ends and plays the cursor sound. When the technique targets all units (bit 0x08), `curTgtProc` does not let the player choose. It makes the cursor hop from unit to unit by itself, advancing whenever the frame counter is a multiple of 4 as the cursor arrives.
+`curSel` steps the index with Right and Left, wraps at the ends and plays the cursor sound. When the technique targets all units (bit 0x08), `curTgtProc` does not let the player choose. It makes the cursor hop from unit to unit by itself. The cursor advances whenever the frame counter is a multiple of 4 as it arrives.
 
 `battleCtrlMan` calls `curEnProcInit` and `curEnProc` every frame while the menu is in the button input mode, so the player can change the target between two attacks. `dataTargetShow` shows the target's HP panel, combo panel and zone icons, and `dataTargetHide` hides them again. The chosen unit is stored through `tgtUnitSet` in `BattleState.targets`. There are two slots, so the game remembers the last enemy target and the last ally target separately. `tgtUnitAdrGet` picks slot 1 while a target mode is open for a technique with target bit 0x01.
 
@@ -887,7 +887,7 @@ Every command kind of `CmdListBody.command` is also the index of the unit comman
 
 ### Technique
 
-`CMD_KIND_TECHNIQUE` covers everything that is defined by a technique record and paid in something other than EP alone: the button attacks, the double techniques, the E.S. specials and the special attacks of characters. The record is the 0x20-byte `TecRecord` that `tecRecordGet` returns. It is the central data structure of the battle rules, so its fields are listed in full.
+`CMD_KIND_TECHNIQUE` covers everything that is defined by a technique record and paid in something other than EP alone: the button attacks, the double techniques, the E.S. specials and the special attacks of characters. The record is the 0x20-byte `TecRecord` that `tecRecordGet` returns. Its fields are listed in full.
 
 | Offset | Type | Field | Meaning |
 | --- | --- | --- | --- |
@@ -1241,7 +1241,7 @@ Kind 6 takes a share: `D = cap * power / 20`, where the cap is the target's HP c
 
 ## Break zones, Break, Air and Down
 
-The zone system is the signature rule of the game. Every enemy has a hidden sequence of height zones. Hitting the zones in the right order within one turn breaks the enemy. A broken enemy takes more damage and can be launched or knocked down by the right follow-up attack.
+Every enemy has a hidden sequence of height zones. Hitting the zones in the right order within one turn breaks the enemy. A broken enemy takes more damage and can be launched or knocked down by the right follow-up attack.
 
 ### Zones in the data
 
@@ -1255,7 +1255,7 @@ Three places hold zone masks.
 | `StatBlock.breakZones[4]` | The break sequence of the unit: one mask per step, ended by 0. A unit whose first entry is 0 cannot be broken |
 | `TecRecord.strikeZones[4]` | The zones that the technique strikes: one mask per hit of the technique, ended by 0 |
 
-The current height of a unit is given by `unitStateFlagGet`: 1 for a unit in the Air state, 4 for a unit in the Down state and `defaultHeightZone` otherwise. This single function is why a launched enemy can only be reached by techniques that strike high and a downed enemy only by techniques that strike low.
+The current height of a unit is given by `unitStateFlagGet`: 1 for a unit in the Air state, 4 for a unit in the Down state and `defaultHeightZone` otherwise. Because of this function, a launched enemy can only be reached by techniques that strike high and a downed enemy only by techniques that strike low.
 
 ### Collecting the sequence
 
@@ -1665,7 +1665,7 @@ A unit that cannot act or has no HP is taken out of the action stock (`actStockR
 
 ## How a battle ends
 
-`battleEndChk` runs at the end of every `tgtSelectStep`. It does nothing while the execute stage is active, so a battle never ends in the middle of a command. Otherwise it tests five conditions in this order and stores the first that holds in `BattleState.status`.
+`battleEndChk` runs at the end of every `tgtSelectStep`. It does nothing while the execute stage is active, which keeps a battle from ending in the middle of a command. Otherwise it tests five conditions in this order and stores the first that holds in `BattleState.status`.
 
 | Status | Source name | Condition | Meaning |
 | --- | --- | --- | --- |

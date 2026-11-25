@@ -272,15 +272,15 @@ the translucent parts.
 
 ### Part data and materials
 
-The vertex data of a part is not described by a C structure. It is a ready
-block of VIF code inside the file. The `PxyTableEntry` of the part gives its
+The vertex data of a part is a ready block of VIF code inside the file, and
+no C structure describes it. The `PxyTableEntry` of the part gives its
 byte offset from the header and its size in quadwords. `pxyDrawPartData`
 adds a DMA reference tag that points straight into the file, so the vertices
 are never copied on the EE. The block holds its own unpack commands. What the
 code sends before it is the state the microcode needs: matrices, lights,
 flags and GS registers.
 
-For the same reason a material is not a structure the C code reads. The
+For the same reason the C code reads no material structure. The
 texture of a part comes from its layer, the blending and test state come from
 the pass and from the part flags, and everything else (see [The setup batch and the material](#the-setup-batch-and-the-material)) is inside the VIF block
 and the microcode. The planned page
@@ -393,7 +393,7 @@ The block that starts at `nmlRenderStatus` and the `PxyPacket` structure are
 the same 0x2a0 bytes. The table lists the variable of the block, the name of
 the packet field that the draw code reads, and what the value does. Some
 packet fields have names that describe only one of their uses. The table
-gives the meaning that the code shows.
+gives the meaning each field has in the code.
 
 | Offset | Variable (setter) | Packet field | Meaning |
 | --- | --- | --- | --- |
@@ -464,7 +464,7 @@ four slots and the list of tracked headers.
 
 ### Status bits
 
-The status word collects what the setters asked for and what
+The status word records what the setters asked for and what
 `pxySubmitModel` found out. The draw passes add three more bits for a short
 time while they run.
 
@@ -951,7 +951,7 @@ write depth, which clears the depth buffer.
 
 ### The order inside a pass
 
-`pxyDrawBatches(mode, frameBase)` is the heart of the library. It draws the
+`pxyDrawBatches(mode, frameBase)` draws one pass. It draws the
 opaque round first and the translucent round second. The variable
 `pxyDrawPass` is 0 in the opaque round and 1 in the translucent round, and
 `pxySetDrawPass` copies it to the packet code.
@@ -1080,8 +1080,7 @@ parts use them.
 
 ## Translucency
 
-Several mechanisms make a model or a part translucent. They are easy to mix
-up, so this section puts them side by side.
+Several mechanisms make a model or a part translucent.
 
 A part is translucent by itself when the file lists it in range 1. Such
 parts always go to the translucent batch. They are drawn in draw pass 1 with
@@ -1567,8 +1566,7 @@ the address of the copy.
 The model packet, the part flag bytes, the shadow projector, the clip
 planes, the planar shadow matrix, the per-geometry fog table, copied light
 sets and the actor's joint matrices are all stored this way. They live until
-the packet has been sent, which is exactly as long as the draw code needs
-them.
+the packet has been sent, which is as long as the draw code needs them.
 
 ### The microcode programs
 
@@ -1887,8 +1885,7 @@ The game draws with seven VU1 programs. Five of them draw `.pxy` models and
 are loaded one at a time by the packet code of this library. One draws the
 sprites, polygons, ribbons and particles of the effect systems. One draws
 water. All seven are data in the executable, each stored as a ready VIF1
-packet that the C code only references. This section describes what the
-programs do with the data that the C code puts into VU1 memory.
+packet that the C code only references.
 
 A VU instruction **pair** is 8 bytes. It holds an upper instruction for the
 vector units and a lower instruction for loads, stores, branches, integer
@@ -1908,7 +1905,7 @@ addresses of data memory in quadwords.
 | Water | `xglWaterPacketEntries` | 372 | `xglWaterMicrocodeLoad` | Water sheets |
 
 The first column gives the names used in this section. They describe what
-each program does. Two of the symbols say something else: the program behind
+each program does. Two of the symbols do not match their program: the program behind
 `xglVertexColorMicrocodeProgram` has no environment mapping and no skinning, and the
 one behind `xglBreakUpMicrocodeProgram` is not a texture pass. The symbol
 `xglWaterPacketEntries` is the water program, and the word before it,
@@ -2014,9 +2011,9 @@ flowchart TD
 
 ### The setup batch and the material
 
-A material is not a C structure. It is the content of the setup batch, and
-the routine at address 0 of each model program reads it. The routine does
-four things.
+A material is the content of the setup batch, not a C structure, and the
+routine at address 0 of each model program reads it. The routine does four
+things.
 
 It first sends the GS registers of the material. The second quadword of the
 setup batch is a GIF tag, and the register writes that follow it are copied
@@ -2100,7 +2097,7 @@ only for part style 0.
 | 4 | Shadow receiver, see [Shadow styles](#shadow-styles) |
 | 6 | Screen sampling, see [Screen sampling](#screen-sampling) |
 
-The lit programs know the material kinds 5 to 12.
+The lit programs handle the material kinds 5 to 12.
 
 | Kind | Layers | Routine |
 | --- | --- | --- |
@@ -2407,7 +2404,7 @@ rows at 0x392 hold the shadow light, transposed like the other lights. The
 routine takes the dot product of the vertex normal with the light direction
 and with the offset from the vertex to the light. When either result is
 negative, it sets the flag 0x4000, which reaches the `ADC` bit, and the triangle
-is not drawn. A shadow therefore never appears on the far side of an object.
+is not drawn. A shadow therefore does not appear on the far side of an object.
 
 The receiver routine of the Map program does more. It first moves the
 position into world space with the matrix at 0x3a7. It takes the distance
@@ -2695,8 +2692,9 @@ A batch holds five quadwords per particle: three axis rows, the position and
 the color. The routine writes a packet of 14 quadwords per particle 152
 quadwords behind the batch header, with the tag, the `TEX0` write and four
 vertices of `ST`, `RGBAQ` and `XYZ2`, and kicks it. The room between the
-batch header and the output is enough for 30 particles. The entry `D_1F70` turns the axes with the camera matrix and
-uses one divide for the quad, which gives a particle that faces the camera.
+batch header and the output is enough for 30 particles. The entry `D_1F70`
+turns the axes with the camera matrix and uses one divide for the quad,
+which gives a particle that faces the camera.
 The entry `D_1FD0` turns them with the model view matrix and divides each
 corner on its own, with texture coordinates multiplied by Q, which gives a
 particle that lies in its own plane in the world.
@@ -2816,8 +2814,7 @@ The `sv` functions in `src/main/sv_get_image_item.c` are the drawing back
 end of the visual effect system. An effect is a set of animated items:
 sprites, polygons, lines and small models. The effect system itself, with
 its effect numbers, records, lines and scripts, is described in
-[sef.md](sef.md). This section describes what the back end keeps and how it
-draws.
+[sef.md](sef.md).
 
 ### Image mappers
 
@@ -2913,8 +2910,8 @@ side of the effect system and are covered in [sef.md](sef.md).
 
 ### The draw list
 
-Sprites and polygons are not drawn one by one. They are collected as records
-in a draw list and sent to VU1 in runs.
+Sprites and polygons are collected as records in a draw list and sent to VU1
+in runs, instead of being drawn one by one.
 
 `svDrawListBegin(useFirst)` reserves the list in the packet buffer. The size
 comes from the effect system's entry table. The `DrawList` header holds the
@@ -3143,7 +3140,7 @@ Nothing in this file is used by the model code.
 
 The frame options and the callbacks are cleared every frame, so code that
 wants a pass or a callback has to ask for it again each frame. The water
-code and the field loop do exactly that.
+code and the field loop do that.
 
 `pxyRegisterDrawCallback(function)` adds a function to the list of 16
 callbacks that `nmlModelFlushSub` calls after the main pass of each camera.

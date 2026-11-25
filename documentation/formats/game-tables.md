@@ -19,8 +19,8 @@ share one small archive layout, and one file of 16 MiB holds nothing at all.
 None of these tables has a magic number or a version field, except the
 script images. The code finds every table through an offset header at the
 start of the file. All multi-byte values are little-endian. Every file
-described here is stored unpacked in the archive, and every one of them is
-byte-identical on the two discs.
+described here is stored unpacked in the archive, and the two discs hold the
+same bytes for every one of them.
 
 [← Back to the overview](../README.md) ·
 [Files and resources](../architecture/files-and-resources.md)
@@ -41,8 +41,8 @@ byte-identical on the two discs.
 
 ## Files at a glance
 
-The table lists every file group with its count on one disc, its size and
-the code that reads it. All of them are in group 00, the common data that
+Each row of the table gives a file group with its count on one disc, its size
+and the code that reads it. All of them are in group 00, the common data that
 both discs carry, except `16m.bin`. The parsers named in the later sections
 were run on the copies of both discs.
 
@@ -277,7 +277,7 @@ batdat.us (75,556 bytes)
 +-------------------------------+ 0x12724
 ```
 
-The tables refer to each other by id. The technique table is the hub: ethers,
+The tables refer to each other by id. Most tables point into the technique table: ethers,
 items, Double Techs and both kinds of specials are menu records that name a
 technique, and the key rows name the techniques of the button attacks and of
 the enemies.
@@ -470,7 +470,7 @@ Table 3 holds 779 records of `0x20` bytes, the struct `TecRecord` of
 `index - 1` and a null pointer for an index of 0 or less. It has no upper
 limit. The record is the central structure of the battle rules, and the
 [battle page](../game/battle.md#technique) explains what each field does in a
-fight. The table here adds the values that the file really contains.
+fight. The table here adds the values that the file contains.
 
 | Offset | Size | Type | Name | Meaning | Values in the file |
 |-------:|-----:|------|------|---------|--------------------|
@@ -496,7 +496,7 @@ fight. The table here adds the values that the file really contains.
 | 0x1D | 1 | s8 | `phase` | Motion phase of the user | 0, 1, 45 to 51 |
 | 0x1E | 2 | s16 | `motionIndex` | Nonzero selects a timed motion phase | 0 (729), 168 to 217 |
 
-The classes of `gateFlag` fill the id ranges exactly. The 16 records of
+The classes of `gateFlag` match the id ranges. The 16 records of
 class 1 are the Double Techs 81 to 96. The 21 records of class 4 are the E.S.
 specials. The ten records of class 5 are 71 to 80. The 40 records of class 9
 are the item effects 631 to 670, and the classes 2 and 3 are the 109 ether
@@ -546,7 +546,7 @@ names effect id list `n`.
 For a character, entry `k - 1` belongs to the **key number** `k` of the
 button combination that the player entered (see
 [Battle system](../game/battle.md#button-combinations)). For an enemy the
-entries are simply its techniques, and the battle script picks one by its
+entries are its techniques, and the battle script picks one by its
 entry index.
 
 | Row | Unit | Entries |
@@ -822,7 +822,7 @@ Table 12 has 107 records of 8 bytes, the struct `TextRecord8`.
 | 71 to 76 | The six robot parts: right arm, left arm, right leg, left leg, head, body | (10, 10), (11, 11), (8, 8), (9, 9) |
 | 77 to 107 | `Secret Key 1` to `Secret Key 31` again, with the description worded `Level 1 Class H` | (0, 0) |
 
-The second copy of the Secret Keys explains a rule of the main menu: every
+The second copy of the Secret Keys goes with a rule of the main menu: every
 held key `i` of box 4 adds key item `i + 76` to box 3, so that the keys show
 up in the Key Items list.
 
@@ -945,7 +945,7 @@ items, in 13 the rare drop is an accessory, and in 10 both are.
 
 `enemyRewardRecordGet(key)` accepts the keys 16 to 143 (`key - 16 < 0x80`),
 three more than the table holds. The records for 141 to 143 would be the
-first 48 bytes of the experience table. The engine never asks for them,
+first 48 bytes of the experience table. The engine has no need for them,
 because a unit with such a key takes its numbers from a party record.
 
 ### Experience table
@@ -1075,7 +1075,7 @@ Its trace is the source name inside each image: header word 10 of every
 it was stored with its map. The 95 different images carry 95 different
 numbers.
 
-### What was checked
+### Checks on the think scripts
 
 `think.py` parses all 226 files of the two discs (113 per disc, identical)
 with the `SB` parser of the scripts page and walks every instruction. No
@@ -1180,7 +1180,7 @@ One image holds the think entries of every enemy type that can appear on its
 map, so a common enemy has a copy of its routine in many images.
 `cre_001_think` occurs in 10 of the 95 images, `uma_012_think` in 9.
 
-### What a think entry does
+### The think entry
 
 A think entry is a script thread that waits for messages. The engine sends
 message kind 1 when the enemy must choose an action, and kind 2 after the
@@ -1225,7 +1225,7 @@ change their own break sequence and weaknesses with `bat.unitParaSet`, call
 
 ### Natives the scripts call
 
-The table lists the most used natives with the number of call sites in the
+The most used natives are listed with the number of call sites in the
 95 different images and the number of images that use them. All of them are
 described on [Native functions](../scripting/natives.md#the-bat-module).
 
@@ -1298,7 +1298,7 @@ build the name from the stem. It takes a file id from `unitFileIdGet(key)`,
 which reads the table `otherUnitFileIds` of `src/ov01/effect_pos.c` for the
 keys 16 to 140, and lets `xglCdBuildFileName` turn the id into a path. Then
 `dataModelFilesLoad` appends the four extensions in the order `.epf`,
-`.xhr`, `.txy`, `.pxy`. A missing file simply gets size 0.
+`.xhr`, `.txy`, `.pxy`. A missing file gets size 0.
 
 Of the 115 enemy stems, 104 have a model. The eleven without one are the
 twelve stems without a motion file except `cre006` and `uma013`, which have
@@ -1371,11 +1371,11 @@ starts right after the last offset.
 
 The reader is one line. `txdTableEntry(table, index)` in
 `src/main/txd_table_entry.c` returns `table + table[index]`. There is no
-range check, and an index is the plain position in the file, from 0.
+range check, and an index is the position in the file, counted from 0.
 
 `txd.py` checks all three files of both discs: the first offset is a
 multiple of 4, every offset lies inside the file, the offsets ascend, the
-strings are contiguous and the last string ends exactly at the end of the
+strings are contiguous and the last string ends at the end of the
 file.
 
 | File | Bytes | Entries | Empty | Buffer | Loaded by |
@@ -1498,8 +1498,7 @@ G.S. Campaign page with its 36 campaigns and 50 citizens, and the segment
 address page with its 18 doors and treasures. The screens are described on
 [G.S. Campaign](../game/gs-campaign.md). The line syntax of the three text
 files, with its tags, quotes and escapes, is on
-[Text and fonts](text-and-fonts.md). This section says what the records mean
-and what the files really contain.
+[Text and fonts](text-and-fonts.md).
 
 ### The three text tables
 
@@ -1508,7 +1507,7 @@ by a line `No.` and a number, wrapped in braces, and holds one tagged,
 quoted string per field. The reader `yg2PathReadTaggedText` never looks at
 the `No.` lines or the braces. It searches for the next expected tag, so the
 order of the fields in the file must be the order in which the loader asks
-for them. `misc.py` checks on both discs that every file has exactly the
+for them. `misc.py` checks on both discs that every file has the
 expected number of records, that every record has every tag once and in the
 loader's order, and that no field is longer than the field of the record
 struct it is copied to.
@@ -1571,7 +1570,7 @@ above 0x7F, against one or two such bytes in the English files. No path in
 the source names them. They are the Japanese originals of the three tables,
 left on the disc. One field of `Treasure2.txt` is 130 bytes long after
 conversion, more than the 121 bytes of the `explanation` field, so this file
-could not even be loaded safely by the English executable.
+could not be loaded safely by the English executable.
 
 ### doorimg.dat
 
@@ -1653,15 +1652,15 @@ items of `titlebg2.bin` to [Skeletons and motion](skeletons-and-motion.md).
 The readers turn the header into pointers in place, and they do not all do
 it the same way. The reader of `credit.bin` computes the base as
 `(word0 + 0x43) & ~0x3F` and rounds every end up to 64 before it adds the
-base, which is exactly the layout above. The readers of `im.bin`,
+base, which matches the layout above. The readers of `im.bin`,
 `synopsis.bin` and `titlebg2.bin` round only the header size and then add
 the base to each end word as it is. In `titlebg2.bin` every end is already a
-multiple of 64, so nothing is lost. In `im.bin` and `synopsis.bin` the ends
+multiple of 64, so the rounding changes nothing. In `im.bin` and `synopsis.bin` the ends
 are not multiples of 64, so the pointer of every item after the first lands
 in the zero padding in front of the item, up to 63 bytes early. For the
 second panel of `synopsis.bin` the end word is `0x40050` and the texture
-starts at `0x40080`, which makes the pointer 0x30 bytes early. Whether the
-picture decoders tolerate the leading zero bytes was not followed up here.
+starts at `0x40080`, which makes the pointer 0x30 bytes early. It is not known whether the
+picture decoders tolerate the leading zero bytes.
 
 ### title.bin and title2.bin
 

@@ -2,7 +2,7 @@
 
 The SB scripts of Xenosaga Episode II cannot touch the engine directly. A script only computes integers, jumps, and exchanges messages with other script threads. Everything else it does to the game, from moving a door to starting a cutscene or queuing an enemy's attack, goes through a **native function**: a C function of the game that the script calls by a module name and a function name, for example `objx.move` or `bat.unitCreate`.
 
-The game defines 268 natives in 17 name tables. 200 of them are available to the scripts of the field (maps, events and cutscenes), 120 are available to the scripts of a battle, and 5 belong to a table that is never registered. This page explains how the tables are registered, how a native reads its arguments and returns a value, and what every native does.
+The game defines 268 natives in 17 name tables. 200 of them are available to the scripts of the field (maps, events and cutscenes), 120 are available to the scripts of a battle, and 5 belong to a table that is never registered.
 
 The virtual machine that runs the scripts, its threads, its stack and its opcodes are described on the [SB virtual machine](sb-vm.md) page.
 
@@ -45,7 +45,7 @@ The virtual machine that runs the scripts, its threads, its stack and its opcode
 
 A native belongs to an **owner**, also called a module: a short name such as `objx`, `camera` or `bat`. Each owner has one table of `SbNativeMethod` entries, and each entry pairs a function name with a C function. A script names a native by the two strings together. The script compiler stores them in the import list of the script image, and the VM turns each pair into a number when it links the image.
 
-The tables are not registered once at boot. The game has two sets of them. The **field set** is registered every time a map scene script is loaded, and the **battle set** is registered every time a battle starts. Each registration first empties the registry. A script therefore only ever sees the natives of the mode the game is in.
+The tables are not registered once at boot. The game has two sets of them. The **field set** is registered every time a map scene script is loaded, and the **battle set** is registered every time a battle starts. Each registration first empties the registry. A script therefore sees only the natives of the mode the game is in.
 
 | Owner | Natives | Set | Table | System it drives |
 | --- | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ A method is one `SbNativeMethod`, 8 bytes:
 | 0x00 | `const char *` | `name` | The function name the script uses, for example `"move"` |
 | 0x04 | `int (*)()` | `func` | The C function |
 
-`sbNativeOwnerAdd(name, methods)` registers one table. It refuses when the owner array is full. Otherwise it writes the name and the address of the next free method entry into a new owner record, then copies the caller's table into `sbNativeMethods` entry by entry until it meets an entry whose name is null. It stores the number of copied entries as the owner's `count` and returns 1. The copy means that the registry does not point into the tables of the modules. The tables in the source files only serve as the input of the registration.
+`sbNativeOwnerAdd(name, methods)` registers one table. It returns 0 when the owner array is full. Otherwise it writes the name and the address of the next free method entry into a new owner record, then copies the caller's table into `sbNativeMethods` entry by entry until it meets an entry whose name is null. It stores the number of copied entries as the owner's `count` and returns 1. The copy means that the registry does not point into the tables of the modules. The tables in the source files are only the input of the registration.
 
 The source tables all end with a `{ 0, 0 }` entry. The `ladder` table is declared with four entries and has two null entries after its two natives. Only the first null entry matters.
 
@@ -222,7 +222,7 @@ A script image lists the natives it uses in its import list. `SbImageHeader.impo
 
 `sbLinkImage` resolves the list once per image. For each import it calls `sbFindNative` with the two names and replaces the import word by the native id. Then it walks the whole code of the image. Every native call instruction (`SB_OP_CALL_NATIVE`, opcode 0x15) carries the index of an import as its operand, and the linker replaces that index by the native id. After linking, the script calls natives by id and no name is compared at run time. The image is marked with `SB_IMAGE_LINKED` in its `flags` so that it is not linked twice.
 
-A missing native is normally an error. `sbLinkImage` returns 0, and the callers stop the game: `mapSceneScriptLoad` runs into a debug break and `ov01StepSceneScript` loops forever. When bit `SB_FLAG_ALLOW_MISSING_NATIVES` of the VM flags is set, the linker instead stores -1 for the import and overwrites every call of it with four zero halfwords, which are four no-operation instructions. The script then simply skips the call.
+A missing native is normally an error. `sbLinkImage` returns 0, and the callers stop the game: `mapSceneScriptLoad` runs into a debug break and `ov01StepSceneScript` loops forever. When bit `SB_FLAG_ALLOW_MISSING_NATIVES` of the VM flags is set, the linker instead stores -1 for the import and overwrites every call of it with four zero halfwords, which are four no-operation instructions. The script then skips the call.
 
 ```mermaid
 flowchart TD
@@ -288,7 +288,7 @@ Six functions in `src/ov01/sb_natives.c` read this frame, and every native uses 
 | `vmKeyedEntryGet(thread, value)` | The address of a string or data entry of the library image that `value` names, or 0 |
 | `vmEntryGet(thread, index)` | The address of global word `index` of the thread's own image |
 
-`vmArgGet` and `vmArgGetHigh` treat a wrong index as a fatal error. When `k` is 0 or larger than the count they call `sbFatal`, which never returns. `vmArgTagIsZero` is the tolerant reader: an index past the count is simply reported as an empty argument.
+`vmArgGet` and `vmArgGetHigh` treat a wrong index as a fatal error. When `k` is 0 or larger than the count they call `sbFatal`, which never returns. `vmArgTagIsZero` is the tolerant reader: an index past the count is reported as an empty argument.
 
 All values are integers. The VM has no floating point type, so the natives use fixed scales. The scale that appears almost everywhere is 100: a position of 2.5 units is passed as 250 and an angle of 90 degrees as 9000. A few natives use other scales, and the tables below name them.
 
@@ -372,7 +372,7 @@ stateDiagram-v2
 
 Most natives check the argument count first. Some require an exact count (`!= 5`), some a minimum (`< 2`), and `runtime.setItai` a maximum. When the check fails the native calls `sbSlotJumpRequest(thread, SB_JUMP_ARGUMENTS)` and returns 0. The request records jump key 2 and the position of the call in the thread. The VM still drops the frame and pushes the 0. Before the next instruction runs, `sbSlotJump` looks for a jump slot with key 2 in the thread's slot table. When the script installed such a slot and the call lies inside the slot's range, execution continues at the slot's target, which works like an exception handler written in the script. When the slot exists but does not cover the position, the request is dropped and the script goes on. When there is no slot with that key, the VM calls `sbFatal` and the game stops in an endless loop.
 
-The jump slots and their opcodes belong to the VM and are described on the [SB virtual machine](sb-vm.md) page. For the natives the consequence is simple: a script must pass the number of arguments the native expects, with omitted arguments as empty slots.
+The jump slots and their opcodes belong to the VM and are described on the [SB virtual machine](sb-vm.md) page. For the natives this means that a script must pass the number of arguments the native expects, with omitted arguments as empty slots.
 
 Three groups of natives do not follow this pattern. The `cfe` natives check the count with an assertion (`assertFailed` with the text `VM_PLUGIN_CNT_GET() == 5` and the original file name `../cfePlugIn.euc.c`). The `id` natives, the sound and movie natives of `runtime`, `talk.smsg` and `talk.msgDtl` do not check the count at all and rely on `vmArgGet` and `vmArgTagIsZero`. The `Samplefade` natives return 0 on a wrong count without requesting a jump.
 
@@ -390,9 +390,9 @@ flowchart TD
 
 ## Field natives and battle natives
 
-The two sets differ in more than their lists. They address different objects, and they are written against different parts of the engine.
+The two sets differ in the objects they address and in the parts of the engine they are written against.
 
-A **field native** runs while `Game` is in its map loop, which calls `sbRunAll` once per frame unless the game is paused (`gameWork.control` bit 1). Field natives live in the main executable. Almost all of them name their target by a **key**: a 16-bit number that the script gave to a map object when it created it with `runtime.setNumber`. The native finds the record with `uwamonoFindIndexByShortKey`, which searches the 256 records of `uwamonoRecords` for a used record with that `id`. A key that is not found gives index -1. Many natives return quietly in that case, but several of the simpler ones (`objx.rotate`, `objx.scale`, `objx.setRotateTurn` and others) use the index without a check, so a script must only name objects that exist. The second common target is the current record, `uwamonoRecords[uwamonoCurrentIndex]`, which is the player's character. The map object records and their kinds are described on the [Map and units](../game/map-and-units.md) page.
+A **field native** runs while `Game` is in its map loop, which calls `sbRunAll` once per frame unless the game is paused (`gameWork.control` bit 1). Field natives live in the main executable. Almost all of them name their target by a **key**: a 16-bit number that the script gave to a map object when it created it with `runtime.setNumber`. The native finds the record with `uwamonoFindIndexByShortKey`, which searches the 256 records of `uwamonoRecords` for a used record with that `id`. A key that is not found gives index -1. Many natives return early in that case, but several of the simpler ones (`objx.rotate`, `objx.scale`, `objx.setRotateTurn` and others) use the index without a check, so a script must only name objects that exist. The second common target is the current record, `uwamonoRecords[uwamonoCurrentIndex]`, which is the player's character. The map object records and their kinds are described on the [Map and units](../game/map-and-units.md) page.
 
 A **battle native** runs while the battle scene loop in `src/ov01/scene.c` calls `sbRunAll`. The `bat`, `samp` and `deb` natives live in the battle overlay OV01, next to the VM itself. Battle natives name their target by a **unit index** into the combined unit table, which `unitPtrGet` turns into a `BattleUnit`. Two natives, `bat.unitCreate` and `bat.unitBind`, pass the address of a `BattleUnit` through the script as a plain integer. A battle script also has a second kind of data argument that the field does not use: tables of enemy groups, positions and attack candidates that lie in the script's own global area and are read with `vmEntryGet` and `vmSubEntryGet`.
 
@@ -406,7 +406,7 @@ A **battle native** runs while the battle scene loop in `src/ov01/scene.c` calls
 | Typical data argument | Strings of the language file | Tables in the script's globals |
 | Owners | `objx`, `enepc`, `runtime`, `ladder`, `camera`, `math`, `menu`, `uwamono`, `cfe`, `id`, `talk`, `g2path`, `seg`, `samp`, `deb` | `samp`, `deb`, `bat`, `math`, `camera` |
 
-The shared `camera` module shows how the two worlds meet. Its anchor arguments are indices into `uwamonoRecords` when they are below 4096 and are taken as the address of an actor when they are larger. A battle script gets such an address from `bat.actorGet` and can then point the scripted camera at a battle unit.
+The shared `camera` module is where the two sets meet. Its anchor arguments are indices into `uwamonoRecords` when they are below 4096 and are taken as the address of an actor when they are larger. A battle script gets such an address from `bat.actorGet` and can then point the scripted camera at a battle unit.
 
 ## The objx module
 
@@ -434,7 +434,7 @@ Positions, scales and pivots are in hundredths. Angles are in hundredths of a de
 
 ## The enepc module
 
-`enepc` configures the characters of a map that act on their own: field enemies and NPCs. The name joins "enemy" and "NPC". The natives write the behaviour state of a record (`UwamonoState`, reached as `record->body.motions`) and its actor. The AI that reads these values is the subject of [Field enemies](../game/field-enemies.md). Every native takes the key of the record first, and all of them return 1 quietly when the key is not found unless noted.
+`enepc` configures the characters of a map that act on their own: field enemies and NPCs. The name joins "enemy" and "NPC". The natives write the behaviour state of a record (`UwamonoState`, reached as `record->body.motions`) and its actor. The AI that reads these values is the subject of [Field enemies](../game/field-enemies.md). Every native takes the key of the record first, and all of them return 1 without acting when the key is not found unless noted.
 
 | Script name | C function | File | Arguments | Returns | What it does |
 | --- | --- | --- | --- | --- | --- |
@@ -570,7 +570,7 @@ Two natives describe the ladders of a map to the ladder system. Both are in `src
 
 ## The camera module
 
-`camera` is the largest module, with 50 natives in `src/main/runtime_camera.c`. It drives the scripted camera of the field camera system, and because it is also registered in battle, battle scripts direct their camera with the same calls. The camera system itself, its types and its per-frame update are described on the [Field](../game/field.md) page. This section explains only what the natives need.
+`camera` is the largest module, with 50 natives in `src/main/runtime_camera.c`. It drives the scripted camera of the field camera system, and because it is also registered in battle, battle scripts direct their camera with the same calls. The camera system itself, its types and its per-frame update are described on the [Field](../game/field.md) page.
 
 The camera state is `gameWork.camera`. Its block `range` holds the present shot, and its block `to` holds the target of a running move:
 
@@ -734,7 +734,7 @@ Despite its name, `menu` holds the natives that change the party. An event scrip
 
 ## The cfe module
 
-`cfe` is the script interface of the cutscene player. A cutscene on the field is a script that loads actors, motions, effects, a map and sounds, fills animation tracks with keys, and then steps the cutscene frame by frame. The 29 natives are in `src/main/cfePlugIn.c`, and `cfeRegisterPlugIn` registers the table `cfePlugInTable` under the name in `cfePlugInName`. The player, its tracks and the meaning of every key are the subject of the [Cutscenes](cutscenes.md) page. The table here gives the interface.
+`cfe` is the script interface of the cutscene player. A cutscene on the field is a script that loads actors, motions, effects, a map and sounds, fills animation tracks with keys, and then steps the cutscene frame by frame. The 29 natives are in `src/main/cfePlugIn.c`, and `cfeRegisterPlugIn` registers the table `cfePlugInTable` under the name in `cfePlugInName`. The player, its tracks and the meaning of every key are the subject of the [Cutscenes](cutscenes.md) page.
 
 The count checks of this module are assertions. Key values are fixed point numbers with 8 fraction bits.
 

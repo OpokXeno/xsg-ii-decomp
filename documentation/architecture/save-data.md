@@ -865,7 +865,7 @@ bytes), and the file contents at `+0x2000`.
 7. Steps 3 to 6 repeat until no slot byte is 1. The callback is then called
    with -2. A hard error calls it with -3.
 
-`icon.sys` is written last when saving, so a folder without it is a save that
+`icon.sys` is written last when saving, so a folder without it is most likely a save that
 was interrupted. Step 6 makes such a save show up as damaged.
 
 ```mermaid
@@ -1092,7 +1092,7 @@ sequenceDiagram
 `saveProgressDraw` draws a panel with the text `Saving...` and a bar. The
 counter `saveProgressFrame` rises by two per frame while it is more than 64
 below the total and by one after that, so the bar slows down near the end of
-what is known to be done and never runs ahead of the card.
+what is known to be done and does not run ahead of the card.
 
 ### Loading
 
@@ -1144,8 +1144,8 @@ flowchart LR
 ## Loading into the game
 
 After a successful load the title screen sets `gameWork.loadStage` to 1 and
-starts `Game()`. Note that `TitleGameInit` ran before the load screen, so
-`gameWork` was cleared and the party was reset, and that the save file then
+starts `Game()`. `TitleGameInit` ran before the load screen, so
+`gameWork` was cleared and the party was reset, and the save file then
 replaced `SaveData` only. The live objects are filled in `Game()`, after the
 battle overlay is initialized (`ov01InitAll`):
 
@@ -1198,7 +1198,7 @@ flowchart TD
 
 `src/main/xgl_hdd.c` holds the code for the PlayStation 2 hard disk drive:
 running the game from an installed copy, installing that copy, and keeping
-saves on the disk. In this release the feature is switched off at its root.
+saves on the disk. In this release the feature is switched off.
 The status probe `xglHddCheckCore` returns -1 without touching the drive.
 Every function that needs the drive starts with `xglHddCheck2` or
 `xglHddCheck` and gives up when the probe does not return 0. The rest of the
@@ -1437,7 +1437,7 @@ followed by a marker byte that selects a parser:
 | `D0` (RST0), `D9` (EOI) | none | End of the walk |
 | others | none | Skipped by their length |
 
-`StartOfScan` does the real work. It loads the DCT basis rows and the colour
+`StartOfScan` decodes the picture. It loads the DCT basis rows and the colour
 conversion rows from `imm0_3` and `imm1_4` into VU0 registers, resets the bit
 reader and the DC predictors, and then decodes MCU by MCU, left to right and
 top to bottom:

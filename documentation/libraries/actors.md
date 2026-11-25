@@ -44,8 +44,8 @@ motion it plays and at which frame, the matrices produced this frame, how it
 is lit and how it is drawn. A model without a hierarchy is also a valid actor.
 It is then a rigid object that is only placed and drawn.
 
-The actor library knows nothing about the game rules. It does not know what a
-player, an enemy or a battle unit is. Each game system keeps its own record
+The actor library contains no game rules and has no notion of a
+player, an enemy or a battle unit. Each game system keeps its own record
 with the rules it needs and stores a pointer to the actor that shows it. The
 field keeps `uwamonoRecords[]` entries, the battle keeps `BattleUnit` objects,
 the cutscene player keeps `cfeActors[]`. Those owners move the actor by
@@ -151,9 +151,9 @@ actors (`src/main/game_data.c`), the cutscene player (`src/main/cfePlugIn.c`),
 the title screen (`src/ov02/title.c`), the game over screen
 (`src/main/game_over.c`), and the developer test scenes
 (`src/main/glow.c`, `src/main/TiWater.c`, `src/main/debug_test.c`,
-`src/ov01/yamamoto_test.c`). It does not free anything first. It simply
+`src/ov01/yamamoto_test.c`). It does not free anything first. It
 rebuilds the pool and the heap from nothing, so every older actor pointer is
-dead after the call.
+invalid after the call.
 
 ## The resource set
 
@@ -438,7 +438,7 @@ actor has a hierarchy, it does this:
 
 When `rsrc[XAct_Rsrc_PAM]` and the model are both set, it also allocates
 `pPartsMat` with one matrix per geometry of the model, and binds that buffer
-and the parts data to the package. Note that this second branch initialises
+and the parts data to the package. This second branch initialises
 the package again, so a parts-animated actor has no skeleton binding.
 
 `tiMRPackageFillNodes` (`src/main/xgl_vector_ops.c`) walks the dynamics
@@ -503,9 +503,8 @@ channel B plays the face animation. Each channel is one `XenoMotionState` of
 `0x50` bytes inside the motion package (`motion[0]` and `motion[1]`). A state
 has a flag word, a speed, a position in frames, a blend length, a play range
 and, for channel A only, the target of the aim solver. How the two channels
-are evaluated into matrices is the subject of the
-[animation page](animation.md). This section explains how the actor steers
-them.
+are evaluated into matrices is described on the
+[animation page](animation.md).
 
 ### Modes and slots
 
@@ -875,7 +874,7 @@ flowchart TD
 
 ### Where the passes sit in a frame
 
-The two passes are always called together, update first. On the field they
+The two passes run in the same frame, update first. On the field they
 run inside the frame of `src/main/game_data.c`: `XenoActorDoit` is skipped
 while the lowest bit (value 1) of `gameWork.control` is set, and both are skipped while an
 encounter reaction plays or control bit `0x200` is set. In a battle,
@@ -927,7 +926,7 @@ There are three ways to attach:
 | `XenoActorAttachChildToJoint(actor, child, jointId)` | Finds the attachment node with the given id in the parent's hierarchy and calls `XenoActorAppendChildOnJoint` with its matrix index |
 | `XenoActorAttachAtSlot(parent, actor, slotIndex)` | Stores `slotIndex` in the child and calls `XenoActorAttachChild`. The child's matrix is then multiplied by the parent's global matrix of that index and by the matching rest matrix of the parent's model |
 
-`XenoActorAttachChildToJoint` knows two versions of the hierarchy file. For a
+`XenoActorAttachChildToJoint` handles two versions of the hierarchy file. For a
 version below 2.4 the id is used directly as an index and must be below the
 count at `0x24` of the hierarchy. From version 2.4 on, the hierarchy has a
 table of attachment nodes with an id each (`TiHrcStatic`), and the function
@@ -1028,7 +1027,7 @@ The `pxySetShadowMode` calls receive `drawParam`, `modeValue2` and
 `modeValue4`. The projected shadow itself is explained on the
 [pxy page](pxy.md).
 
-The ground shadow pass has one condition that is easy to miss. It only runs
+The ground shadow pass runs only
 in a frame in which at least one root actor has type 6 or 7. When it runs,
 `ACT_DrawShadow` is called for every active actor, children included, and
 draws the shadow that matches each actor's type. An actor without global
@@ -1081,8 +1080,8 @@ quads of this prism are listed in `dropCircleQuadIndices`.
 back-facing and front-facing ones. `DrawDropShadowSubBack` then draws the
 back faces, `DrawDropShadowSubFront` the front faces with a texture and the
 shadow alpha, and `DrawDropShadowSubBack` runs once more with the value
-128. Drawing the two sides of a volume in separate steps marks exactly the
-pixels where the volume cuts the ground. This is the classic shadow volume
+128. Drawing the two sides of a volume in separate steps marks the
+pixels where the volume cuts the ground. This is the shadow volume
 method, and the frame buffer writes in the packets fit it.
 
 ### Drop shadow
@@ -1094,7 +1093,7 @@ actor with any other id gets no drop shadow. Each table describes five
 chains of joints: a chain is a list of global matrix numbers with two
 widths each, closed by an end record that gives the offset and axis of the
 last point. The two tables differ by a factor of ten in their widths (0.03
-to 0.10 in the first and 0.3 to 1.0 in the second), so the first fits a
+to 0.10 in the first and 0.3 to 1.0 in the second), so the first probably fits a
 human body and the second a body ten times as large.
 
 `DrawDropShadowSub` handles one chain. For each pair of neighbouring joints
@@ -1143,7 +1142,7 @@ native of the same file. The records themselves and what they do each frame
 are explained on the [map and units page](../game/map-and-units.md) and the
 [field enemies page](../game/field-enemies.md).
 
-The player is special in one way. `uwamonoChangePlayerModel`
+The player record is reused across model changes. `uwamonoChangePlayerModel`
 (`src/main/game_camera.c`) creates the player record when there is none.
 When one exists, it keeps the record and the actor and only swaps the
 resources: it loads the new block, stores the five addresses, calls
@@ -1303,7 +1302,7 @@ sequenceDiagram
 
 `glowRunScene` in `src/main/glow.c` is an entry of the developer test menu
 (see [debug tools](../game/debug-tools.md)). It reads its files from the
-development host and shows how little is needed for a working actor.
+development host and builds two actors by hand.
 
 It resets the pool and takes two actors. The first, `pLandscape`, only gets
 `glow3.pxy` and `glow3.txy`. It needs no matrices and is drawn as a rigid

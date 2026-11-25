@@ -152,8 +152,8 @@ primitive origin. The picture is 512 by 448 pixels and is centred on the GS
 coordinate (2048, 2048), so screen pixel (0, 0) is GS pixel (1792, 1824).
 `gifState.c` keeps the two numbers in `gifStateOriginX` (`0x700`) and
 `gifStateOriginY` (`0x720`) and converts with `(origin + x) * 16 - 8` for X
-and `(origin + y) * 16 - 9` for Y. The half pixel bias makes the texels of a
-full-screen copy land exactly on their pixels. The record code adds `1792.0f`
+and `(origin + y) * 16 - 9` for Y. The half pixel bias puts the texels of a
+full-screen copy on their pixels. The record code adds `1792.0f`
 and `1824.0f` and multiplies by 16. `game_defocus.c` uses the ready
 constants `28664` and `29175` for the top left corner. Texture coordinates
 are in the same 12.4 format, so a full page is `0x2000` by `0x1C00`.
@@ -205,7 +205,7 @@ the game follows the same four steps: `sceVif1PkCnt(packet, 0)` and
 packet, `gifStateReset` starts the queue, a run of `gifStateAddReg` calls
 fills it, and `gifStateFlush` followed by `sceVif1PkCloseDirectHLCode` ends
 the block. Because the primitive registers go through the same queue, a
-sprite is simply `PRIM`, `RGBAQ`, then `UV` and `XYZF2` twice.
+sprite is `PRIM`, `RGBAQ`, then `UV` and `XYZF2` twice.
 
 ```mermaid
 sequenceDiagram
@@ -370,8 +370,8 @@ points and replaces every second one by a point at radius
 Two alpha values shape the band. With `subWindow[0]` equal to 0 the stretched
 outer points carry `ratio * effectAlpha` and the points at the base radius
 carry 0. With a non-zero `subWindow[0]` it is the other way round. The result
-is a soft ring that fades towards one of its edges, the classic shock wave
-ripple. All positions are clamped to the screen.
+is a soft ring that fades towards one of its edges, like the ripple of a
+shock wave. All positions are clamped to the screen.
 
 ### Mode 2: camera quad
 
@@ -436,7 +436,7 @@ The third user is `gifStateStartWhiteShake`, described under mode 0.
 
 ## The battle transition
 
-Mode 5 is the effect every player knows: when a battle starts, the field
+Mode 5 is the battle transition: when a battle starts, the field
 picture breaks like a pane of glass, the shards tumble away to both sides,
 and the battle scene arrives on shards that fly back and close the picture.
 It does not use the mode hook. `gifStateEnableEffect` installs
@@ -503,7 +503,7 @@ This only happens while `gifStatus.subWindow[0]` is non-zero.
 6. It lowers the ratio by its step while the ratio is above 0.5, or while
    `subWindow[0]` is non-zero.
 
-The texture trick in step 1 is what swaps the pictures. During the first half
+Step 1 swaps the pictures through the work page. During the first half
 the work page holds the frozen field picture that was copied there before the
 battle scene started. During the second half the work page is refreshed from
 the live display page each frame, so the returning shards show the running
@@ -790,8 +790,8 @@ and 9. The picture ripples as if seen through hot air or water.
 
 `GameDefocusQuickSet(group_index, preset, depth, intensity)` fills a group of
 four layers (layers `group_index * 4` to `+3`, group 0 to 3) with a ready
-combination. It has no caller in the game code, but it documents how the
-types are meant to be combined.
+combination. It has no caller in the game code, but it shows how the
+types can be combined.
 
 | Preset | Layers | Result |
 | --- | --- | --- |
@@ -832,7 +832,7 @@ The third system is built for the cutscene player. A **record** is one draw
 order: "draw this page onto that page with this colour, blend and shape". A
 **bank** is a list of ten records that are drawn in order, and together they
 form one effect. There are three banks. The banks are not persistent. They
-are drawn once and then cleared, so an effect lasts exactly as long as its
+are drawn once and then cleared, so an effect lasts only as long as its
 caller keeps setting it.
 
 ### Banks and the frame callback
@@ -1068,7 +1068,7 @@ the inner radius to `180 * phaseScale` degrees at the outer one
 waves run through the picture like rings on water. With an `endColor`, the
 lifted points are tinted (`gsQueueFadeToColor`).
 
-**Type 20, sprite.** The workhorse. It draws the texture rectangle into the
+**Type 20, sprite.** It draws the texture rectangle into the
 screen rectangle `count` times with the record's page selectors, colour,
 depth and blend. An untextured type 20 record is a coloured rectangle.
 
@@ -1155,7 +1155,7 @@ angle `360 - 360 * value / 127`.
 
 ## The fade controller
 
-Fades to and from a colour are the simplest screen effect and the most used.
+Fades to and from a colour are a simple screen effect with many callers.
 They have two parts. The render module owns the **global fade colour**: one
 packed RGBA value, `xglRenderGlobalFadeColor`, that `xglRenderGlobalFade`
 draws as a blended full-screen sprite at the very end of each frame, after
@@ -1363,7 +1363,7 @@ visible in this file. A likely reading is that they hide or freeze an actor,
 so that the pattern "set on all, clear on the layers" leaves only the
 backdrop moving.
 
-A screen uses the backdrop in the same way everywhere. `menuSceneEnter`
+The screens that use the backdrop do so in the same way. `menuSceneEnter`
 (`src/main/menu_scene.c`) waits until `bgLayerReady` holds for layers 0 to 2,
 calls `bgLayerCameraSetup` and then clears the layer flags every frame before
 the actor update. On exit it calls `bgLayerRelease`. The save screen

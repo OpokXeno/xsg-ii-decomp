@@ -49,7 +49,7 @@ the data is described in [sef](../libraries/sef.md) and
 ## The files at a glance
 
 All effect files sit in two folders of archive group 00, the group that both
-discs share. The 1147 files are byte-identical on disc 1 and disc 2, and none
+discs share. The 1147 files are identical on disc 1 and disc 2, and none
 of them is stored packed. `srsMakeFileName` in `src/main/srs.c` builds every
 path from `simajiri/` plus `esd/<name>.esd` or `esp/<name>.esp`.
 
@@ -270,7 +270,7 @@ models and scripts. The file with the most chunks, `pe813_002.esd`, has 151
 besides its header and end, well inside the 256 entries.
 
 The walk was checked on every file. Each chunk size is a multiple of 0x40, the
-chunks end exactly at the end of the file, every file starts with kind 1 and
+chunks end at the end of the file, every file starts with kind 1 and
 ends with an all-zero kind 0, and the ids are unique inside each file.
 
 The name field holds build leftovers. In 5586 chunks of `.esd` files (2814
@@ -358,8 +358,8 @@ flowchart LR
 
 An `.esp` pack groups the data that a part of the game needs at once. Its
 chunks are images (kind 7), colour tables (kind 3), models (kind 6), texture
-blocks (kind 9) and whole `.esd` files (kind 10), always in that order. All 125
-packs keep the order.
+blocks (kind 9) and whole `.esd` files (kind 10), in that order in all 125
+packs.
 
 | Packs | Files | Contents |
 | --- | --- | --- |
@@ -808,7 +808,7 @@ variant for keys from `pe300` to `pe340`, which is the range that
 The eighth script of the package, `pe350_001`, is a plain kind 0x3C script,
 because index 350 lies outside the folded range.
 
-The diagram shows what hangs below the header. Every arrow is a word offset.
+The diagram shows the tables that the header leads to. Every arrow is a word offset.
 
 ```mermaid
 flowchart TD
@@ -878,8 +878,8 @@ Most tables are short: 569 have one entry, 223 have two, and 16 have none.
 
 An entry without a line list is a pure signal. It exists for its flags: at
 its start frame the game copies the flag bits to the entry flags of the actors
-(see [sef: slots](../libraries/sef.md#slots)). This is how the data tells the
-battle when the blow lands. The bits that occur in the files are listed below.
+(see [sef: slots](../libraries/sef.md#slots)). The battle code takes the moment the
+blow lands from these entries. The bits that occur in the files are listed below.
 
 | Bit | Entries | Meaning in the code |
 | --- | --- | --- |
@@ -1182,8 +1182,7 @@ packet and draws nothing.
 The six sequences of a record table drive the systems around the particles:
 the camera, screen filters, weapon trails, coded battle objects, shadows and
 wind. They belong to the effect sequence driver, and
-[sdv](../libraries/sdv.md) describes what each row does when it fires. This
-section gives the layouts and what the files contain.
+[sdv](../libraries/sdv.md) describes what each row does when it fires.
 
 All sequences except the camera are arrays of fixed-size rows. Word 0 of a row
 is its frame. A frame word of 0x400 ends the array, and bit 0x1000 turns the
@@ -1269,7 +1268,7 @@ Position and look-at keys are `SdvCameraKey` records of eight words.
 | 4 to 6 | 3 × s16 | `placement` | Offset in hundredths of a unit | |
 | 7 | s16 | `kind` | Actor and part that the point is relative to | 65 in 1747 keys, 0 in 649, 132 in 224, 68 in 118 |
 
-The code knows an orbit placement (pitch, yaw and distance) and a look-at that
+The code supports an orbit placement (pitch, yaw and distance) and a look-at that
 stays anchored to a moving actor. No key on the disc asks for either: the
 `mode` word is 0 in all 2937 keys, so every camera point is a plain offset
 from an actor part.
@@ -1293,7 +1292,7 @@ always `0400 0000 0028 0000`.
 A special row is two words: the frame and the offset of a **special table**
 (`SdvSpecialTable`). 223 of the 369 sequences have one row, 78 have two, and
 the longest has 23. A record can run six filters at once, so the longer
-sequences depend on earlier filters ending by themselves.
+sequences presumably depend on earlier filters ending by themselves.
 
 The special table starts with three words and continues with keys of 13
 words.
@@ -1711,7 +1710,7 @@ Other fields that the files carry but the game does not read:
 | Buffer of a field pack | 0x10000 bytes | `ce304.esp`, 63 104 bytes |
 | GS words of one list (`capacity`, not enforced) | 0x10000 | 0x11100 in `ee103_038.esd`, otherwise at most 0xF400 |
 
-The pack sizes show that the artists filled the buffers to the last block:
+The pack sizes sit close to the buffer sizes:
 both packages and the largest battle pack end within a few hundred bytes of
 their buffer.
 
@@ -1720,8 +1719,6 @@ their buffer.
 The effect resource code `srs` owns the file buffers and the image mapper
 `sv` owns the lists of chunks. Both are described in
 [sef: effect files and the resource table](../libraries/sef.md#effect-files-and-the-resource-table).
-This section follows one file from the disc to a drawn point and names the
-format step at each stage.
 
 1. A caller asks for an effect key. `sefCanonicalEffectId` folds aliases and
    `srsAnalyzeEftNo` gives the effect type: 0 for the package, 1 for a pack,
@@ -1732,7 +1729,7 @@ format step at each stage.
    file to one of the 48 effect slots. `srsGetFileLen` asks the disc for the
    file size, rounded up to 2048 bytes, to size the buffer of an `.esd` file.
 3. `fileLoad` reads the whole file into the buffer. Nothing is decompressed or
-   relocated. The file stays in memory exactly as it is on the disc.
+   relocated. The file stays in memory as it is on the disc.
 4. When the read has finished, `sresDataMapping` calls `svAddImageMapper` for
    the record, and `svAnalyzeChunk` walks the
    [chunks](#the-chunk-container). Each chunk becomes a list entry with a

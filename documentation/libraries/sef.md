@@ -14,7 +14,7 @@ running effects: records, slots, lines and points, the keyed tracks that drive
 them, and the per-frame update. The drawing code (`sv*`) reads the points that
 `sef` produced and builds the packets.
 
-Two neighbours build on top of this page. The effect sequence driver `sdv`
+Two neighbouring systems build on `sef`. The effect sequence driver `sdv`
 plays the sound, camera, shadow, screen and trail sequences that belong to an
 effect, and it also owns a second, lighter kind of effect object. It is
 described in [sdv](sdv.md). The hand-coded battle effects of the battle overlay
@@ -41,7 +41,7 @@ base names.
 | `include/main/sc_get.h` | | `SefScriptRecord` |
 | `include/main/sef_light_set.h`, `sef_print.h`, `srs_file.h` | | Prototypes of the small files |
 
-Three other files matter for this page but belong to other pages. The image
+Three other files take part in the system but are described elsewhere. The image
 mapper, the effect slot loader `srsLoadEffectSlot` and every draw function are
 in `src/main/sv_get_image_item.c`. The sequences and the resource slot objects
 are in `src/main/sdv.c`. The battle side that sends effect requests is in
@@ -346,7 +346,7 @@ effects that the play session loads once at its start in
 
 ### The load queue
 
-A battle effect that found no room is not lost. `sefSetLoadQue(key, arg)` puts
+When a battle effect finds no room, `sefSetLoadQue(key, arg)` puts
 it into the ring `loadWaitTable` of 16 entries. Every frame `sefExecLoadQue`
 tries the entry at the head again with `srsLoadEffectSlot`. While the answer is
 -2 it counts the tries, and it gives up on the entry after 300 tries
@@ -449,7 +449,7 @@ and the file size function.
 ## The effect objects
 
 A running effect is a tree of four object kinds. Every kind lives in a table of
-fixed size, so nothing is allocated while an effect plays.
+fixed size, so effects do not allocate memory while they play.
 
 1. An **effect record** (`SefEffectRecord`) is one running effect. It has a
    position, rotation and scale, the actors it is attached to, a time and 32
@@ -501,7 +501,7 @@ numbers.
 | Lines | `sefLineDataRecords` (`sefLineDataPool`) | `sefLineDataCount` = 192 | 0x8B0 | 0x68400 |
 | Points | `sefPtAllocatorState` (`_ptAlloc`) | `sefPtAllocCount` = 1100 | 0x2C0 | 0xBD110 with the header |
 
-Smaller tables complete the picture: 24 actor entries in `sefEntryTable`, 8
+Smaller tables hold 24 actor entries in `sefEntryTable`, 8
 group centres in `sefGroupTable`, 32 spawn slots in `sefEffectSlots`, 16 load
 queue entries, 48 handle slots and 64 saved effects.
 
@@ -881,8 +881,8 @@ flowchart TD
 All blends are linear: `a + (b - a) * (time - anchor_index) / (anchor_sub_index - anchor_index)`.
 Two keys with the same frame produce no new sample.
 
-The time of a record is rounded in a particular way. After adding the step,
-the update converts the time to thousandths, adds 1 when the last digit is 9,
+After adding the step, the update rounds the time of a record: it converts
+the time to thousandths, adds 1 when the last digit is 9,
 and converts back. The frame number is the whole part. The same rounding is
 applied to the age of a line. It keeps a fractional speed such as 0.1 from
 drifting below a whole frame.
@@ -1041,8 +1041,7 @@ single record at once.
 ### Record states
 
 A record is free, waiting for its start delay, playing or frozen. The diagram
-shows the changes between these states and the functions that cause them. The
-next section explains the two ways a playing record ends.
+shows the changes between these states and the functions that cause them.
 
 ```mermaid
 stateDiagram-v2
@@ -1574,8 +1573,7 @@ last entry: `sefGetEntry57ScreenSprites` returns the total of `lower`, and
 
 ## Drawing
 
-The draw functions are in `src/main/sv_get_image_item.c`. This section
-explains what `sef` hands to them and in which order. Packet formats, VIF
+The draw functions are in `src/main/sv_get_image_item.c`. Packet formats and VIF
 codes are described in [Rendering](../architecture/rendering.md), and the
 VU1 program that draws the effects in
 [pxy.md](pxy.md#the-effect-program). Its particle entries draw camera-facing
@@ -1748,7 +1746,7 @@ recovered program sets it.
 `sefDummy` and `sefDummy_00259630` in `src/main/sef_entry_counts.c` return 0,
 and `sefDummy_0025DEC0`, `sefDummy_0025DEC8`, `sefDummy_00265400`,
 `sefLogKeyNoOp` and `sefLogRequestNoOp` in `src/main/sef.c` are empty. They
-are the shells of removed debug output. The strings `load` and
+are probably the shells of removed debug output. The strings `load` and
 `delete wait eft` are still passed to them.
 
 ## Start-up and teardown
@@ -1770,7 +1768,7 @@ left alone.
 
 ## The boundary with sdv and MEf
 
-`sef` and `sdv` are two halves of one system, and the split follows the files.
+`sef` and `sdv` together make up one system, and each file holds one half.
 
 `sef` owns the particle tree and its clock. Each record carries six sequence
 blocks, and `sef` binds them at creation and steps them once per frame, but it

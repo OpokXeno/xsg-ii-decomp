@@ -1,6 +1,6 @@
 # From Episode I to Episode II
 
-*Xenosaga Episode II* is not a new engine. It is the engine of *Xenosaga Episode I* after two more years of work. The two games share a system library, an effect system, a way of storing data in archives, a frame model built on `xglSleep`, a map unit system and a large part of the battle rules. Between the two games some parts were rewritten from scratch and some parts were dropped with the minigames. This page sets the two programs side by side, subject by subject, and says for each one what stayed, what changed and what is new.
+*Xenosaga Episode II* is the engine of *Xenosaga Episode I* after two more years of work. The two games share a system library, an effect system, a way of storing data in archives, a frame model built on `xglSleep`, a map unit system and a large part of the battle rules. Between the two games some parts were rewritten from scratch and some parts were dropped with the minigames.
 
 Every statement on the Episode II side comes from the Episode II pages and source linked below. Every statement on the Episode I side comes from the Episode I source tree and from the Episode I page on the same subject. Episode I pages are named in words, because they are not part of this documentation. When a function or file is said to exist in both games, it was found by name in both source trees. The measured code sizes of both games are in `docs/x2-target.md`.
 
@@ -25,7 +25,7 @@ The table gives the scale of the two programs. The sizes count only the game's o
 
 ## What stayed, what evolved, what is new
 
-The table is the summary of the whole page. Each row has its own section below.
+The table summarises the page, one row per subject, and each row is treated in a section below.
 
 | Subject | Stayed | Evolved | Replaced or new |
 | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ OV01 grew in meaning and not in size alone. In Episode I it was a battle program
 
 ### The two discs
 
-Episode I ships on one dual-layer DVD. Its code still knows the single-layer case, and `xglCdDiskCheck` reports a disc as a bit mask with three disc flags. Episode II ships on two DVDs. Disc 1 boots `SLUS_208.92` and disc 2 boots `SLUS_211.33`, two names for the same bytes. Both discs carry the two overlays, the `IOP` folder and the archive group 00. Disc 1 adds the story group 10 and disc 2 adds the story group 20. The check function was cut down to two flags (`CD_DISC_FLAG_ARC10` and `CD_DISC_FLAG_ARC20`) and still keeps the value `0x7F` for a dual-layer disc with everything on it. The disc change prompt and the scene commands `disk` and `save` exist in both games. See [The discs](files-and-resources.md#the-discs).
+Episode I ships on one dual-layer DVD. Its code still allows for the single-layer case, and `xglCdDiskCheck` reports a disc as a bit mask with three disc flags. Episode II ships on two DVDs. Disc 1 boots `SLUS_208.92` and disc 2 boots `SLUS_211.33`, two names for the same bytes. Both discs carry the two overlays, the `IOP` folder and the archive group 00. Disc 1 adds the story group 10 and disc 2 adds the story group 20. The check function was cut down to two flags (`CD_DISC_FLAG_ARC10` and `CD_DISC_FLAG_ARC20`) and still keeps the value `0x7F` for a dual-layer disc with everything on it. The disc change prompt and the scene commands `disk` and `save` exist in both games. See [The discs](files-and-resources.md#the-discs).
 
 ## 2. Threads and the frame
 
@@ -192,7 +192,7 @@ Both games keep the loaded data of a place in a table of 128 records over the 16
 | Owner | The resource id or a random token | A resource id or an anonymous tag built from the address |
 | Completion | A read callback that calls `xglSleep` | A callback and a value in every record |
 
-The rule that the table is the only owner of the upper memory held for both games. Episode II made the table smarter because more systems use it: the field, the menus, the cutscene player and the battle engine all go through it. See [The resource block table](memory.md#the-resource-block-table).
+In both games the table is the only owner of the upper memory. The Episode II table does more work, and more systems go through it: the field, the menus, the cutscene player and the battle engine. See [The resource block table](memory.md#the-resource-block-table).
 
 ### Allocators with a real free
 
@@ -245,7 +245,7 @@ The data of both games lives in `XENOSAGA.nn` archives. Both games use the same 
 | Reading | `sceCdRead` and the stream calls of the Sony library | Through the CRI file layer, opened with `ADXF_Open("CDV:DVD-ROM", 0)`, when that handle exists. The direct `sceCdRead` call stays as the other path. A queue of requests is served once per frame |
 | Disc check | Three disc flags | Two disc flags |
 
-The CRI file layer is the biggest difference below the surface. Episode II reads the disc through the ADX file system of the CRI middleware whenever it has opened a device handle, and falls back to the direct Sony call when it has none. A synchronous read waits in a loop and reports progress to the caller on each pass, and a read that fails is started again with no limit. Host files and HDD files still use `sceRead` in chunks of at most 64 KiB, as before. See [Reading a file](files-and-resources.md#reading-a-file).
+Episode II reads the disc through the ADX file system of the CRI middleware whenever it has opened a device handle, and falls back to the direct Sony call when it has none. A synchronous read waits in a loop and reports progress to the caller on each pass, and a read that fails is started again with no limit. Host files and HDD files still use `sceRead` in chunks of at most 64 KiB, as before. See [Reading a file](files-and-resources.md#reading-a-file).
 
 ### ARX packing
 
@@ -281,7 +281,7 @@ This is the largest change between the games. Episode I scripted its story in Ja
 
 What the two machines share is the way they sit in the game. Both run their threads from the main loop once per frame, and these threads are plain records with a stack and not operating system threads. A script that waits simply gives up control and resumes on a later frame. A native function is a thin bridge: it reads its arguments from the script's stack, calls ordinary engine code and pushes a result. In both games a native that cannot finish in one frame holds the script until the work is done. Episode I builds this on suspending a Java call. Episode II lets a native ask to be called again on the next frame. The effect scripts of `src/main/sc_get.c` (a third, unrelated small language) exist in both games. See [The SB virtual machine](../scripting/sb-vm.md) and [Native functions](../scripting/natives.md).
 
-The native tables show how the engine's view of the world changed. Episode I split its natives by the Java class of the object they act on. The biggest classes were `xeno.Chr` (98 natives for characters), `xeno.Unit` (71 for map objects), `xeno.util.Runtime` (68) and `xeno.Camera` (39). Episode II groups them under owners. The largest are `camera` (50), `runtime` (34) and `cfe` (29), and the owner `bat` (63) is registered only in battle. The owner `enepc` (18 natives) serves field enemies and NPCs, and `objx` (15) serves map objects, which is the part of the work that `xeno.Chr` and `xeno.Unit` did in Episode I.
+The native tables are organised differently in the two games. Episode I split its natives by the Java class of the object they act on. The biggest classes were `xeno.Chr` (98 natives for characters), `xeno.Unit` (71 for map objects), `xeno.util.Runtime` (68) and `xeno.Camera` (39). Episode II groups them under owners. The largest are `camera` (50), `runtime` (34) and `cfe` (29), and the owner `bat` (63) is registered only in battle. The owner `enepc` (18 natives) serves field enemies and NPCs, and `objx` (15) serves map objects, which is the part of the work that `xeno.Chr` and `xeno.Unit` did in Episode I.
 
 ```mermaid
 flowchart TB
@@ -352,7 +352,7 @@ Episode I loads seven VU1 microcode families, all of them for models: `ENV`, `PL
 
 ### Shadows
 
-Shadows show how a feature moved while its names stayed. Both games draw ground shadows in `src/main/act_3.c` with the same function names, `ACT_DrawShadowBegin`, `ACT_DrawShadow`, `ACT_DrawShadowEnd`, `DrawCircleShadow`, `DrawDropCircle`, `DrawDropShadow` and `DrawZeldaShadow`. The Episode I model library added projected shadows with the `PROREAL` and `DROP` programs. Episode II keeps projected, circle and planar shadows inside `pxy`, and its effect records also carry an `sdv` shadow sequence.
+In shadows the feature moved while its names stayed. Both games draw ground shadows in `src/main/act_3.c` with the same function names, `ACT_DrawShadowBegin`, `ACT_DrawShadow`, `ACT_DrawShadowEnd`, `DrawCircleShadow`, `DrawDropCircle`, `DrawDropShadow` and `DrawZeldaShadow`. The Episode I model library added projected shadows with the `PROREAL` and `DROP` programs. Episode II keeps projected, circle and planar shadows inside `pxy`, and its effect records also carry an `sdv` shadow sequence.
 
 ## 7. Actors and animation
 
@@ -367,13 +367,13 @@ An actor in both games is the record of one animated 3D object: the player, the 
 | Joint matrices | 64 entries of an `RsrcManager` over 768 KiB | `RgHeap` number 5 over 229,376 bytes |
 | Script link | A Java object (`Chr` peer) | A `uwamonoRecords[]` entry, a `cfeActors[]` entry or a `BattleUnit` |
 
-In Episode II the actor library knows nothing about game rules. The field keeps `uwamonoRecords[]`, the battle keeps `BattleUnit` objects and the cutscene player keeps `cfeActors[]`, and each stores a pointer to its actor. See [Actors](../libraries/actors.md#the-pool-and-the-matrix-heap).
+In Episode II the actor library contains no game rules. The field keeps `uwamonoRecords[]`, the battle keeps `BattleUnit` objects and the cutscene player keeps `cfeActors[]`, and each stores a pointer to its actor. See [Actors](../libraries/actors.md#the-pool-and-the-matrix-heap).
 
 ### The animation library
 
 Episode I animates through several small libraries. `anm.c` is the motion clock, `fcv2.c` reads curves, `jnt.c` builds joint matrices, `jc_face.c` attaches faces and weapons, `look.c` turns heads, `exm_1.c` and `exm_2.c` simulate hair and wind and `mdl.c` wraps the model handle. Episode II folds all of this into the `Ti` library, built around one `TiMRPackage` of 0x100 bytes that every actor carries. Around it are the curve reader `xac`, the motion solver, the blender, the dynamics with collision shapes, the animated camera reader, wind and water. The files changed with it: skeletons are `.xhr` instead of `.jnt`, motion packs are `.xap` instead of `.fpk`, and the face has one shared pack `motion\face_all.fap`.
 
-Three things are new or much larger.
+Three things are new or much larger:
 
 - **Hair and cloth.** Episode I solved a hair chain with the `EXM` chain solver. Episode II simulates each node as a point mass at a fixed distance from its parent, with collision shapes of the body and of the scene. See [Dynamics: hair and cloth](../libraries/animation.md#dynamics-hair-and-cloth).
 - **Wind.** Episode I has one global wind (`EXM_WindState`) with three modes: off, directional, point. Episode II has four directional and four point sources whose strength can be driven by curves, and the `sdv` wind sequence of an effect can start a gust. See [Wind](../libraries/animation.md#wind).
@@ -383,9 +383,9 @@ The ground height code stayed. `Undulate.c` of Episode I is `undulate.c` in Epis
 
 ## 8. Effects
 
-The effect system is the clearest case of a library that carried over. Both games have `src/main/sef.c`, `sdv.c`, `srs.c`, `sc_get.c`, `sv_get_image_item.c` and `sef_print.c`. Of the 330 `sef*` functions of Episode II, 89 are also defined in Episode I, and the same holds for 31 of 54 `sdv*` functions, 16 of 39 `srs*` functions and 26 of 79 `sv*` functions. In both games the system has the same layers. `srs` turns an effect number into file names and loads them. `sc` finds the script of one effect. `sef` runs the effects. `sdv` runs the timelines. `sv` draws.
+The effect system carried over from Episode I. Both games have `src/main/sef.c`, `sdv.c`, `srs.c`, `sc_get.c`, `sv_get_image_item.c` and `sef_print.c`. Of the 330 `sef*` functions of Episode II, 89 are also defined in Episode I, and the same holds for 31 of 54 `sdv*` functions, 16 of 39 `srs*` functions and 26 of 79 `sv*` functions. In both games the system has the same layers: `srs` turns an effect number into file names and loads them, `sc` finds the script of one effect, `sef` runs the effects, `sdv` runs the timelines and `sv` draws.
 
-The data is the same kind of data. Effects live in a folder named `simajiri`, after the effect programmer (`data/simajiri/` in Episode I and `simajiri/` in Episode II). Each `.esd` file holds one effect and each `.esp` file packs the images, models and effects of one character, enemy type or scene. Both kinds are a list of 64-byte aligned chunks. See [Effect data](../formats/effects.md#the-files-at-a-glance).
+The data is of the same kind in both games. Effects live in a folder named `simajiri`, after the effect programmer (`data/simajiri/` in Episode I and `simajiri/` in Episode II). Each `.esd` file holds one effect and each `.esp` file packs the images, models and effects of one character, enemy type or scene. Both kinds are a list of 64-byte aligned chunks. See [Effect data](../formats/effects.md#the-files-at-a-glance).
 
 | | Episode I | Episode II |
 | --- | --- | --- |
@@ -399,7 +399,7 @@ The data is the same kind of data. Effects live in a folder named `simajiri`, af
 | Timelines of `sdv` | Sound, camera, ambient light, special (screen filters), alters (trails) | Effect sequence, shadow sequence, wind sequence, camera schedule, specials, alters and ambient light |
 | Pool | One `smAlloc` pool | Two `sm` pools |
 
-The variable name `_scheduler` shows the lineage. The Episode II table of 64 effect records is declared as `_scheduler` and then cast to `SefEffectRecord`, the same name the 128 schedulers of Episode I had. The hit signal that tells battle when a blow lands is in both games, and so are the `MEf` effects: hand-written effects that compute their own geometry and send their own GS packets. Only three files of this family exist in both games: `src/ov01/m_ef.c`, `src/ov01/m_gs.c` and `src/ov01/m_ef_create_smp_01.c`. Episode I has 14 `m_ef_create_*` files (one per effect family). Episode II has 12 `m_ef_*` files and rewrote the families. See [sef](../libraries/sef.md), [sdv](../libraries/sdv.md) and [Battle effects](../game/battle-effects.md).
+The Episode II table of 64 effect records is declared as `_scheduler`, the name the 128 schedulers of Episode I had, and then cast to `SefEffectRecord`. The hit signal that tells battle when a blow lands is in both games, and so are the `MEf` effects: hand-written effects that compute their own geometry and send their own GS packets. Only three files of this family exist in both games: `src/ov01/m_ef.c`, `src/ov01/m_gs.c` and `src/ov01/m_ef_create_smp_01.c`. Episode I has 14 `m_ef_create_*` files (one per effect family). Episode II has 12 `m_ef_*` files and rewrote the families. See [sef](../libraries/sef.md), [sdv](../libraries/sdv.md) and [Battle effects](../game/battle-effects.md).
 
 ```mermaid
 flowchart TD
@@ -460,9 +460,7 @@ The thumbnail in each save is a JPEG, made and read by the software codec in `sr
 
 ### Battle
 
-Both games run battles in OV01, and the battle code is where the shared names are most dense. These files exist in both: `calc.c`, `unit_cmd.c`, `battle_init.c`, `entry_first_init.c`, `gr_gp_init.c`, `menu.c`, `obj.c`, `debug_entry.c`, `data_unit_org_get.c` and `yamamoto_test.c`. Of the 88 `calc*` functions of Episode II, 60 also exist in Episode I (`calcHit`, `calcDmg`, `calcCrit`, `calcBoost`, `calcLvUp` and `calcTurnStart` among them), and 29 of the 54 `unitCmd*` functions do. The battle HUD objects (`menuStockObj`, `menuBoostObj`, `menuNumPut`) and the input table functions (`keyCmdChk`, `keyCmdGet`) have the same names in both games. Boost and the Event Slot (a bonus ring on the HUD) are rules of both games.
-
-The rules around them changed.
+Both games run battles in OV01, and the battle code is where the shared names are most dense. These files exist in both: `calc.c`, `unit_cmd.c`, `battle_init.c`, `entry_first_init.c`, `gr_gp_init.c`, `menu.c`, `obj.c`, `debug_entry.c`, `data_unit_org_get.c` and `yamamoto_test.c`. Of the 88 `calc*` functions of Episode II, 60 also exist in Episode I (`calcHit`, `calcDmg`, `calcCrit`, `calcBoost`, `calcLvUp` and `calcTurnStart` among them), and 29 of the 54 `unitCmd*` functions do. The battle HUD objects (`menuStockObj`, `menuBoostObj`, `menuNumPut`) and the input table functions (`keyCmdChk`, `keyCmdGet`) have the same names in both games. Boost and the Event Slot (a bonus ring on the HUD) are rules of both games. The table lists how the rules around them changed.
 
 | | Episode I | Episode II |
 | --- | --- | --- |
@@ -475,7 +473,7 @@ The rules around them changed.
 | Camera | The battle camera `m_cam.c` and the movie players `m_mv.c` | The `camera` natives of the script machine |
 | Battle objects | `obj.c` with a work pool | `obj.c`, `obj_slot.c` and tasks, with units that run lists of commands |
 
-The think machine is the clearest example of a replacement. Episode I had two script machines, the Java VM for places and the think VM for enemy AI. Episode II has one machine for both, and the enemy decision code was moved from the engine into script data. See [Break zones, Break, Air and Down](../game/battle.md#break-zones-break-air-and-down), [Stock](../game/battle.md#stock), [Boost](../game/battle.md#boost), [Enemy thinking](../game/battle.md#enemy-thinking) and [The battle engine](../game/battle-engine.md#the-object-model).
+Episode I had two script machines, the Java VM for places and the think VM for enemy AI. Episode II has one machine for both, and the enemy decision code was moved from the engine into script data. See [Break zones, Break, Air and Down](../game/battle.md#break-zones-break-air-and-down), [Stock](../game/battle.md#stock), [Boost](../game/battle.md#boost), [Enemy thinking](../game/battle.md#enemy-thinking) and [The battle engine](../game/battle-engine.md#the-object-model).
 
 ```mermaid
 flowchart TB
@@ -503,11 +501,11 @@ Both executables still carry the code that the programmers used while they built
 | `simajiri` | `SimajiriTest`, effect viewer | Folder `simajiri\` for effects |
 | `ytachi` and `itai` | `YtachiTest` and `ItaiTest` | The same two names |
 
-Some test functions also kept their names, such as `FontTest`, `HddTest`, `MemcardTest` and `TexturTest`. The effect programmer's folder is the one that became the most important, since the whole effect data of both games lives in it. The names `endou`, `karakama`, `tanaka` and `nisimori` (menus, the casino and A.G.W.S. Battle) are nearly or completely absent from the Episode II source, and Episode II adds `iwase` and `omiya`. See [Programmers and their folders](../game/debug-tools.md#programmers-and-their-folders). What Episode I had and Episode II removed from this area is the in-game debug menu `GameDebugMenu`, the event tools and the light editor.
+Some test functions also kept their names, such as `FontTest`, `HddTest`, `MemcardTest` and `TexturTest`. The effect programmer's folder holds the whole effect data of both games. The names `endou`, `karakama`, `tanaka` and `nisimori` (menus, the casino and A.G.W.S. Battle) are nearly or completely absent from the Episode II source, and Episode II adds `iwase` and `omiya`. See [Programmers and their folders](../game/debug-tools.md#programmers-and-their-folders). What Episode I had and Episode II removed from this area is the in-game debug menu `GameDebugMenu`, the event tools and the light editor.
 
 ## 11. What carried over unchanged
 
-The table lists functions and files that exist in both source trees with the same body text. Each one was found in both trees at the same file name. Many are mathematics, hardware helpers and file code, which is the kind of code that has no reason to change.
+The table lists functions and files that exist in both source trees with the same body text. Each one was found in both trees at the same file name. Many are mathematics, hardware helpers and file code, which is code that gives little reason to change.
 
 | Area | File (both games) | Functions |
 | --- | --- | --- |
@@ -522,7 +520,7 @@ The table lists functions and files that exist in both source trees with the sam
 
 Other code kept its name, file name and job but was reworked. The packed file decoder `xglArxExtract` in `src/main/xgl_timer0.c` reads the same format. The frame function `xglSleep` is in `src/main/xgl_thread.c` in both games. `Game()`, `InitializeSystem()`, `LogoFirst()`, `Title()` and `TitleGameInit()` exist in both, and the 14 enemy behaviour functions and the nine `Undu*` functions keep their names.
 
-The shared names, counted by family, show where the engine stayed the same. The first number is the count of functions in Episode II and the second is how many of them are also defined in Episode I.
+The next table counts the shared names by family. The first number is the count of functions in Episode II and the second is how many of them are also defined in Episode I.
 
 | Family | In Episode II | Also in Episode I |
 | --- | ---: | ---: |
@@ -542,4 +540,4 @@ The shared names, counted by family, show where the engine stayed the same. The 
 | `pxy*` | 143 | 0 |
 | `XenoActor*` | 64 | 0 |
 
-The last two rows are the new code. Episode II has 143 functions with the prefix `pxy` and 64 with the prefix `XenoActor`, and Episode I has no function with either prefix. The page [Runtime libraries](runtime-libraries.md) shows the other new weight of Episode II, the CRI middleware, which adds 2,778 functions and 363,944 bytes to the executable.
+The last two rows are the new code. Episode II has 143 functions with the prefix `pxy` and 64 with the prefix `XenoActor`, and Episode I has no function with either prefix. The page [Runtime libraries](runtime-libraries.md) covers the other large addition of Episode II, the CRI middleware, which adds 2,778 functions and 363,944 bytes to the executable.

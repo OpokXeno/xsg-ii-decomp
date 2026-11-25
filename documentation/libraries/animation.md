@@ -284,7 +284,7 @@ The type decides the size of the key and where its value and tangents are.
 | 5 | 16 bytes | in tangent, out tangent, value | Two floats |
 
 Type 4 is named `XacKeyType_Hermite` in an assert text. The reader stops with
-that assert when it meets one, so the game data never contains it. Any other
+that assert when it meets one, so the game data presumably contains none. Any other
 type number stops with the assert `IllegalCurveType`.
 
 The value of a key is read by `xacGetKeyValue`. The tangents are read by
@@ -781,8 +781,7 @@ sampled values but have no effect on the matrix of the frame.
 
 ### Global matrices
 
-`tiMotionUpdateGlobal` chains the nodes. The rule for one node is simple: its
-global matrix is the global matrix of its parent times its own local matrix,
+`tiMotionUpdateGlobal` chains the nodes. The global matrix of one node is the global matrix of its parent times its own local matrix,
 and a node with a negative parent index starts from the identity. Because a
 parent always has a smaller matrix index than its child within the order of
 the walk, one pass is enough.
@@ -977,8 +976,8 @@ flowchart TD
 
 ### Turning the parent
 
-`tiDynamicsNodeSolvePalette` makes the simulation visible. It works on the
-global matrix of the parent of the node and does nothing when the weight of
+`tiDynamicsNodeSolvePalette` applies the simulated point to the matrices. It
+works on the global matrix of the parent of the node and does nothing when the weight of
 the node is 1.0 or more.
 
 It inverts the parent matrix and brings the point into the space of the
@@ -1038,9 +1037,9 @@ stepped. For every link it does four things:
 3. `tiDynamicsCollSolvePlanePair` does the same with the planes.
 4. `tiDynamicsCollSolveCapsulePair` does the same with the capsules.
 
-The midpoint test closes the gap between two strands. Without it a thin
-obstacle such as an arm could pass between two neighbouring points of a
-skirt.
+The midpoint test covers the gap between two strands. It probably keeps a
+thin obstacle such as an arm from passing between two neighbouring points of
+a skirt.
 
 ### Collision shapes of the body
 
@@ -1137,8 +1136,8 @@ velocity. It applies only to actors with flag 0x80 in state A.
 
 ### Inertia from the actor
 
-The bodies live in the space of the model, so they would not notice when the
-whole actor moves through the world. `XenoActorUpdateTree` adds that motion
+The bodies live in the space of the model, so they do not follow the
+movement of the whole actor through the world. `XenoActorUpdateTree` adds that motion
 by hand before the solver runs, for every actor with dynamics nodes.
 
 It transforms the previous world position of the actor into the current
@@ -1489,7 +1488,7 @@ flowchart LR
 
 ### Disturbances
 
-Still water stays still, so something must push it. A disturbance lowers
+A disturbance lowers
 cells of buffer A, and the wave step spreads the dent as rings.
 
 - **Rain** (`tiWatSimStepRain`). A countdown shared by all items starts at a
@@ -1575,5 +1574,5 @@ a given radius and position. The actor uses it to show the collision spheres
 of a hierarchy when bit 0x4 of its `attr` word is set.
 
 `src/main/TiVu0.c` holds, besides the two tangent readers, two functions that
-only raise an assert with the file name `../TiVu0.euc.c`. They are the
-remains of code paths that must never be reached.
+only raise an assert with the file name `../TiVu0.euc.c`. They are probably
+the remains of code paths that the game never reaches.

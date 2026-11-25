@@ -63,10 +63,11 @@ open the save screen `MenuFileMain(0)`. Type 9 opens the main menu through
 [The U.M.N. page](#the-umn-page)). The map objects are described in
 [Map and units](map-and-units.md).
 
-Around both calls the field does the same four things. `resResetScriptState()`
-resets the scene resource script state, `GameCameraStateSave()` stores the
-field camera, and `soundSetMuted(1)` mutes the field sound. After the call
-`soundSetMuted(0)` and `GameCameraStateRestore()` undo this.
+Around both calls the field prepares and restores its state. Before the call,
+`resResetScriptState()` resets the scene resource script state,
+`GameCameraStateSave()` stores the field camera, and `soundSetMuted(1)` mutes
+the field sound. After the call `soundSetMuted(0)` and
+`GameCameraStateRestore()` undo this.
 
 The diagram shows the path from one field frame to the three screens.
 
@@ -176,7 +177,7 @@ sequenceDiagram
     M->>F: return, fadeStartIn(30)
 ```
 
-### What happens to the field
+### The field while the menu is open
 
 The field is not saved to a buffer and not unloaded. Its actors stay in the
 actor pool and its map stays in memory. The menu hides them with a flag.
@@ -802,8 +803,8 @@ class is completed.
 goes through `xglFontPrint`, the system font with its control codes. Sprites
 go through `fontObjDraw`, which draws one numbered cell from the loaded
 `.xtx` textures. Both are described in
-[Fonts and text](../libraries/fonts-and-text.md). The menu functions only add
-convenience on top.
+[Fonts and text](../libraries/fonts-and-text.md). The menu functions are
+helpers around these two.
 
 `textDrawSegment(x, y, text, flags)` prints one string. Bit 0 of `flags`
 makes the colour pulse (the selected row), bit 1 halves the alpha (a row that
@@ -1554,7 +1555,7 @@ Their arguments and effects are listed in
 `menuSceneSetupHook()` in the same file is an empty function that `Game()`
 calls before its loop starts.
 
-## How the save screen is reached
+## Save screen callers
 
 The save screen is `MenuFileMain(entryMode)` in `src/main/save_screen.c`. It
 is not a page of the main menu and the main menu has no command for it. It

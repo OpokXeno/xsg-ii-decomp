@@ -17,9 +17,9 @@ two best-fit pools for the effect system, the debug heap `RgHeap` that holds
 the actor matrices, the first-fit heap of the battle overlay, a ring of
 particle slots and a pool of cutscene track nodes.
 
-The page also covers the memory that is reused every frame (the packet
-buffers and the scratchpad) and the memory that the EE does not own: the IOP,
-the sound chip and the Graphics Synthesizer.
+Two kinds of memory are reused every frame, the packet buffers and the
+scratchpad. Three more kinds are not owned by the EE: the memory of the IOP,
+of the sound chip and of the Graphics Synthesizer.
 
 [← Back to the overview](../README.md)
 
@@ -286,11 +286,11 @@ above it. When the screen ends it writes the saved value back.
 A play session uses the same save and restore pattern. `Game()` stores
 `WorkEnd` in `gameWork.workEnd` after it has set up the resource area, and
 `Game_Data_Pop`, which brings the field back after a sub-program, writes
-`gameWork.workEnd` back to `WorkEnd` before it reloads the map resources. Whatever a sub-program left in the work area is dropped at that
-point.
+`gameWork.workEnd` back to `WorkEnd` before it reloads the map resources.
+Whatever a sub-program left in the work area is dropped at that point.
 
-The rule for any code that runs while others use the work area is therefore
-simple: data at `WorkEnd` is only valid until the next load.
+Data that code places at `WorkEnd` without moving the pointer is therefore
+valid only until the next load.
 
 ```mermaid
 sequenceDiagram
@@ -899,9 +899,7 @@ heap->top                                                top + size
                        └── circular, sorted by address
 ```
 
-Two of the six heaps have a real user.
-
-Heap 5 is the matrix heap. `XenoActorInitHeap` in `src/main/xenoActor.c`
+Two of the six heaps have a real user. Heap 5 is the matrix heap. `XenoActorInitHeap` in `src/main/xenoActor.c`
 installs it over a static buffer of `0x38000` bytes, and
 `XenoActorPoolInit` calls it every time the actor pool is set up. An actor
 takes its joint matrix arrays from it when a model is attached: `pLocalMat`,
@@ -1074,7 +1072,7 @@ resource table instead. The C library is described in
 Not every object count is dynamic. Several systems use a static array of
 records and a flag per record, which needs no allocator at all.
 
-The actor pool is the most important one. `XenoActorPoolInitDefault` calls
+One of them is the actor pool. `XenoActorPoolInitDefault` calls
 `XenoActorPoolInit(xenoActorPoolBuffer, 0x30)`, which lays out 48 `XenoActor`
 records of `XENO_ACTOR_POOL_STRIDE` (`0x7F0`) bytes in a static buffer,
 followed by the table `XenoActorActiveTable` with one word per record. It
@@ -1128,9 +1126,9 @@ the other record, which it resets. `xglPacketSend` then starts the DMA
 transfer of the send packet on the VIF1 channel.
 
 Everything allocated from a half therefore stays valid for the frame being
-built and the frame being sent. It is released automatically when the half
-becomes the current packet again and the chain is rebuilt from its start.
-No code ever frees attribute data.
+built and the frame being sent. The memory is reused when the half becomes
+the current packet again and the chain is rebuilt from its start, and no
+code frees attribute data individually.
 
 ```
 0x00C00000                    0x00D00000                    0x00E00000

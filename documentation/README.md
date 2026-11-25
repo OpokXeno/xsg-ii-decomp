@@ -424,8 +424,8 @@ commands leads to the U.M.N. page, the side quest screens and the options.
 The menu has two forms, one for the party on foot and one for the party in
 its E.S. Opening the menu keeps the field in memory, hides its actors, stops
 the scripts and borrows one arena of resource blocks for its textures and
-models. Closing it puts the field back. The menu reads the game data tables through the accessors in
-OV01, which is one more reason why OV01 stays loaded. See
+models. Closing it puts the field back. The menu reads the game data tables through
+the accessors in OV01, which is one more reason why OV01 stays loaded. See
 [game/main-menu.md](game/main-menu.md), and
 [game/party-and-growth.md](game/party-and-growth.md) for the party, the
 characters' numbers and how they grow.

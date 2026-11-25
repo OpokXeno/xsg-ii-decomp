@@ -10,13 +10,7 @@ the end names the next place. The C code around it loads the files, starts the
 script, turns pad input and movement into messages for the script, shows the
 message windows and keeps the flags that remember what already happened.
 
-The sections below follow that chain. They start with the place number and
-the frame loop that reacts to it, go through the scene resource script and its
-commands, the start of the place script, the events that C code sends to
-scripts, talks and message windows, the flag stores, and end with the three
-story services that interrupt the game: the map change, the chapter
-intermission and the disc change. The script virtual machine itself is
-described in [sb-vm.md](sb-vm.md), the native functions scripts can call in
+The script virtual machine itself is described in [sb-vm.md](sb-vm.md), the native functions scripts can call in
 [natives.md](natives.md) and the cutscene player in
 [cutscenes.md](cutscenes.md).
 
@@ -252,7 +246,7 @@ save    <number>
 #end
 ```
 
-The layout above shows the form of each command. The names in angle brackets
+The names in angle brackets in the layout above
 are placeholders for what the handlers read.
 
 The diagram below shows the parser loop of `resScriptRun`.
@@ -489,8 +483,7 @@ the save menu open, before a battle starts and when the inner loop ends.
 
 ### Jump points
 
-What tells the game which place comes next? The answer is in the place script
-itself. Stepping on ground of the jump class sends event 3 to the script (see
+The place script itself tells the game which place comes next. Stepping on ground of the jump class sends event 3 to the script (see
 [Events sent to scripts](#events-sent-to-scripts)), and the script answers in
 a function named `mapjump` that switches on the area number and calls
 `runtime.jumpCF` with a destination. `resParseJumpTarget` reads that function
@@ -1017,7 +1010,7 @@ strings of the C code use the same window functions. An example is
 `msgWindowSetScriptText` hands the string to the text slot, which formats it
 into lines. The control codes and tags of the text, the fonts and the line
 breaking are described in [Fonts and text](../libraries/fonts-and-text.md).
-What the talk files add to that is small and is listed here.
+The talk files add the following.
 
 **The speaker name.** A text slot can carry a pointer to a speaker name,
 `MsgSlotText.speaker_name`, which the text formatter takes from a tag of the
@@ -1070,7 +1063,7 @@ and how long they live.
 
 ### Game flags
 
-The game flags are the memory of the story. They are one packed bit array of
+The game flags record how far the story has gone. They are one packed bit array of
 256 bytes inside the save image, `SaveData.scriptFlags`, at offset `0x74` of
 `SaveData`. A flag is a field of 1 to 32 bits at any bit offset.
 `xglFlagsSet(bit_offset, bit_count, value)` and
@@ -1086,7 +1079,7 @@ arguments, and an empty second argument means a count of 1.
 `runtime.getFlag(offset, count)` (`runtimeGetFlag`) takes two arguments with
 the same rule and returns the value of the field.
 
-C code reads a few of the flags directly. The best known is the 8-bit field
+C code reads a few of the flags directly. One of them is the 8-bit field
 at bit offset `0x191` (401), the story progress (`STORY_PROGRESS_FLAG`).
 The table below lists the uses found in the files of this page.
 
@@ -1262,7 +1255,7 @@ store values that the field drawing reads every frame.
 | `runtime.progEffect` | `runtimeProgEffect` | advances an effect by a number of frames through `sefProgressEffect` |
 | `runtime.setElevator` | `runtimeSetElevator` | the elevator motion and its argument of one record |
 
-One detail of `runtime.setFog` is worth knowing. For a single record key the
+In `runtime.setFog`, for a single record key the
 loop over the records ends at the found index itself, so no actor is changed.
 Only the keys -1 and -2 have an effect.
 
@@ -1352,8 +1345,8 @@ flowchart TD
 
 ### The synopsis screen
 
-`GameSynopsis` is the first thing `Game()` calls. It is the bridge between
-the title screen and the first place, and it is where the disc is checked at
+`GameSynopsis` is the first thing `Game()` calls. It runs between
+the title screen and the first place, and it checks the disc at
 the start of a session. It does nothing when the session was started by Load
 Game, where `nextMap` is still 10 at that moment.
 
@@ -1405,7 +1398,7 @@ described in [Debug tools](../game/debug-tools.md).
 The resource test page in `src/main/yajima_test.c` steps a place number with
 the pad and calls `resLoadCfFile` and `resApplyCfFile` for it. It then lists
 the block table and prints the two tables that `resGetEntryTables` returns,
-the entry table and the owner table, side by side. This shows exactly what a
+the entry table and the owner table, side by side. This shows what a
 scene resource script asked for and what it will free.
 
 The script page of the battle debug menu, `configScriptPage`, starts any

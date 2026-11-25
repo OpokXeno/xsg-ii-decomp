@@ -299,7 +299,7 @@ The byte `waitHit` decides what a waiting row does when the signal arrives.
 It is the low byte of `hitMode`, the hit kind that `attackEffectsStart` copied
 from the hit record. Kind 0 is `HIT_KIND_NONE` and every other kind (plain
 damage, HP gain, status and so on) is nonzero. A waiting row is thus played
-for a hit that has a result and silently dropped otherwise. The record keeps
+for a hit that has a result and dropped otherwise. The record keeps
 this byte at offset `0x7C` (the field `spawnEnabled`), and `sefExecEffectData`
 reads the same byte for its own slot handling.
 
@@ -538,7 +538,7 @@ camera. The first record whose camera starts becomes the owner: its address is
 stored in `sefCameraOwnerRecord` and its flag `0x200` is set. A record with
 flag `0x200` that is no longer the owner stops running its camera, and a
 record with flag `0x40` never runs it. A later effect can thus take the camera
-away from an earlier one, but two effects never fight over it.
+away from an earlier one.
 
 Each track is stepped by `sdvProgressPrm(kind, channel, keySize, frame)`.
 
@@ -627,7 +627,7 @@ A **look-at key** writes the point to `camera.range.lookAt` and to
 it also stores the actor and part in `camera.range.anchorIndex` and
 `anchorSubIndex` with the offset, so the game camera keeps following that part
 as the actor moves. Without the anchor the index is set to -1. The first
-look-at key of a camera has one more duty: when the active studio camera is in
+look-at key of a camera has one more effect: when the active studio camera is in
 state 4, `cameraInit` resets the game camera first and the state is restored.
 
 A **position key** writes the point to `camera.range.cameraPosition` and stores
@@ -680,7 +680,7 @@ or 0 for a shake without cycles. Shake keys are not interpolated.
 A **special** is a full-screen or screen-area filter that belongs to an
 effect: a blur around the point of impact, a flash over the whole picture, a
 shock ring, a tinted frame. The special sequence of a record starts filters,
-and each filter then plays its own key table. The actual image processing is
+and each filter then plays its own key table. The image processing itself is
 done by the defocus layers of `game_defocus.c` and the screen effects of
 `gifState.c`, which are described on [Screen effects](screen-effects.md).
 
@@ -1124,9 +1124,7 @@ frame from three places: the field loop (`src/main/game_data.c`), the battle
 scene (`src/ov01/scene.c`) and the cutscene player (`src/main/cfePlugIn.c`,
 when the cutscene is not paused). The entry is `sefExecEffect`. Unless the
 effect system is held (`sefFlagTest(1)`), it runs one **effect step** with
-`sefExecStep`.
-
-One step does the following.
+`sefExecStep`, which does the following.
 
 1. The entry counters are cleared.
 2. `sefAdvanceGroupKey` (in `sc_get.c`) adds one to `sefGroupKey` and calls
@@ -1170,12 +1168,11 @@ flowchart TD
     G --> H
 ```
 
-Two details of the timing matter when reading effect data. The camera tracks
-are driven by the record's frame, which follows the record's speed factor and
-the global effect time scale. The other sequences count scheduler passes in
-their own `elapsed` field. And because the alters are sampled after all
-records have run, an alter created in a pass takes its first sample in that
-same pass.
+The camera tracks are driven by the record's frame, which follows the record's
+speed factor and the global effect time scale. The other sequences count
+scheduler passes in their own `elapsed` field. Because the alters are sampled
+after all records have run, an alter created in a pass takes its first sample
+in that same pass.
 
 `sefExecEffectSteps(record, frames, step)` runs several steps at once, to
 fast-forward effects. With no record it runs `sefExecStep` repeatedly. With a
@@ -1211,8 +1208,8 @@ stays active.
 ## What the effect files use
 
 The driver can do more than the effect files on the discs ask of it. A scan of
-all 1438 effect scripts (see [Effect data](../formats/effects.md)) gives this
-picture.
+all 1438 effect scripts (see [Effect data](../formats/effects.md)) shows the
+following.
 
 | Feature | Use in the shipped data |
 | --- | --- |
@@ -1234,7 +1231,7 @@ pack `cfdef.esp`, with 22 rows. Row 16 (`line01.pxy`) is never selected by
 The second half of `sdv.c` is a self-contained particle system. It does not
 read key data from effect files. Each of its 25 **kinds** is a small program:
 a spawn function and an update function with fixed parameter tables. The field
-uses these emitters for effects that stay in the world for a long time and
+uses these emitters for effects that stay in the world and
 belong to map objects, which is why they are active only in field mode. Map
 units create them through `sefCreateEffectCf` (see
 [Map and units](../game/map-and-units.md)).

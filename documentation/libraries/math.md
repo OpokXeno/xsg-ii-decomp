@@ -1,7 +1,7 @@
 # Math helpers
 
 Xenosaga Episode II has no single math library. Vector, matrix, quaternion and
-curve code is spread over several small libraries that were clearly written by
+curve code is spread over several small libraries that seem to have been written by
 different people at different times: the math file of the `xgl` system
 library, the `MMath` library of the battle and effect code, three separate
 "current matrix" interfaces that keep a matrix inside the VU0 vector unit, the
@@ -10,10 +10,8 @@ files with line tests, lookup tables and easing steps.
 
 All of them share the same vector and matrix types and the same layout
 conventions, and most of them do their arithmetic on the VU0 unit of the
-PlayStation 2. The page starts with those conventions, then explains VU0 and
-the two header files that hold the recurring VU0 and quadword shapes, and then
-goes through each library in turn. The system library that owns `xgl_2.c` is
-described in [xgl.md](xgl.md).
+PlayStation 2. The system library that owns `xgl_2.c` is described in
+[xgl.md](xgl.md).
 
 [← Back to the overview](../README.md)
 
@@ -144,7 +142,7 @@ transformed vector is a weighted sum of the four rows:
 v' = v.x * m[0] + v.y * m[1] + v.z * m[2] + v.w * m[3]
 ```
 
-This is exactly what `xglVectorMulMat` and `MMathApplyMatrix` do on VU0: one
+This is what `xglVectorMulMat` and `MMathApplyMatrix` do on VU0: one
 multiply for the first row and three multiply-adds into the accumulator. A
 point has w = 1 and therefore picks up the translation row. Several helpers
 do not read w at all and add the translation row unconditionally
@@ -182,8 +180,8 @@ the point is scaled first and moved last.
 
 ### Axes, headings and pitch
 
-The ground is the XZ plane and Y is the vertical axis. The code shows this
-in many places: the range tests of battle set y to 0 before they compare two
+The ground is the XZ plane and Y is the vertical axis. The code treats the
+ground this way in many places: the range tests of battle set y to 0 before they compare two
 actors, `CheckDist2D` and `xglPointLengthXZ` measure with x and z only, and
 an actor's facing is its `rotation.y`.
 
@@ -383,10 +381,10 @@ flowchart LR
 ```
 
 The current matrix of the microprogram lives in `vf28` to `vf31`. This is
-visible from the EE side: `xglMatrixStackSave` stores exactly these four
+visible from the EE side: `xglMatrixStackSave` stores these four
 registers and `xglMatrixStackLoad` loads them.
 
-An EE function that calls a routine follows the same pattern every time. The
+An EE function that calls a routine follows the same pattern. The
 sequence diagram below shows `xglSin(angle)`.
 
 ```mermaid
@@ -464,7 +462,7 @@ header collects them as macros.
 must be 16-byte aligned. This is why so many structures keep their vectors on
 16-byte boundaries and why `AlignedVector4` exists.
 
-`QuadwordMergeMatrixPosition` shows the row layout at work: a matrix with a
+`QuadwordMergeMatrixPosition` relies on the row layout: a matrix with a
 new position is the three axis rows of the old matrix plus a point as row 3.
 The two loop macros advance their pointers and count down, so they need at
 least one element. A count of 0 would wrap around and copy about four
@@ -493,8 +491,6 @@ written by two libraries is two macros.
 | Projection and clip state | `Vu0SetViewScaleTranslation`, `Vu0SetClipMatrices` | `vf25`, `vf26`, and `vf12` to `vf19` |
 | Model library | `Vu0DistanceSquaredXYZ` | `vf10`, `vf11` |
 | Micro subroutine calls | `Vu0Sin`, `Vu0SinNI`, `Vu0Cos`, `Vu0CallMicro`, `Vu0CallMicroArgument`, `Vu0CallMicroVector`, `Vu0CallMicroResult` | `vf4` in, `vf1` out, `vi27` |
-
-A few of them deserve a closer look.
 
 `Vu0UnitMatrix` builds the identity without reading memory. `vf0` is
 (0, 0, 0, 1). The instruction `vmr32` rotates the four lanes of a register
@@ -769,7 +765,7 @@ classic C library constants.
 
 `xglGeometryInit` sets the seed to `0x12345678` at start-up. The seed is
 never taken from a clock, and `xglRandSeedInit` has no callers. The sequence
-still varies in play, because how many numbers are drawn before a given
+probably still varies in play, because how many numbers are drawn before a given
 moment depends on timing and on the player's input. `xglSRand` is the
 everyday generator of the main program. Seventeen other files call it, from
 field enemies to the wind of the cloth simulation.
@@ -1024,8 +1020,7 @@ Files: `src/main/cur_matrix_asm.c`, `src/main/nml_packet_add.c`,
 
 The functions with a leading underscore are the model library's own view of
 the `vf27` to `vf30` current matrix. They are pure VU0 blocks. The model
-library and its draw lists are described in [pxy.md](pxy.md). This section
-covers the math.
+library and its draw lists are described in [pxy.md](pxy.md).
 
 | Function | Effect |
 | --- | --- |
@@ -1172,8 +1167,8 @@ code. Its functions take sine and cosine from the resident microprogram with
 | `vu0NormalizeVf20()`, `vu0NormalizeVector(v)` | Normalise x, y, z of `vf20` and set its w to 1. The second form loads `v` first and leaves the result in the register |
 | `vu0CopyVectorSetW(d, v, w)` | Copy a vector and replace its w |
 
-`vu0TransformPoint` is the unusual one. It does not store its result. The
-transformed point simply becomes the translation row of the current matrix.
+`vu0TransformPoint` does not store its result. The transformed point becomes
+the translation row of the current matrix.
 A caller that wants "the same rotation, but placed at this transformed
 point" gets it with one call, and reads the whole matrix from the registers
 afterwards.
@@ -1608,9 +1603,8 @@ flowchart TD
     F --> G["XrgQuaternionNormalize(result)"]
 ```
 
-Three details follow from the code. The dot product uses only x, y and z,
-not all four components. The shorter-arc flip happens below -0.2, not below
-0. And the flip writes the negated quaternion back into the caller's `to`.
+The dot product uses only x, y and z, not all four components. The
+shorter-arc flip happens below -0.2, not below 0. The flip writes the negated quaternion back into the caller's `to`.
 A negated quaternion is the same rotation, so the caller's data stays
 valid, but it is changed.
 
@@ -1639,8 +1633,7 @@ below use it to turn a bone from its rest direction to a new direction.
 
 The second half of `ti_dynamics_node.c` is the per-node step of the cloth
 and hair simulation of the animation library. It is the main customer of
-the `Xrg` and `xgl` math in that library, and it shows how the pieces fit
-together. The simulation as a whole (nodes, collision shapes, wind) is
+the `Xrg` and `xgl` math in that library. The simulation as a whole (nodes, collision shapes, wind) is
 described in [animation.md](animation.md).
 
 Each simulated node has a `TiSolverState` with a `position`, a
@@ -1730,7 +1723,7 @@ of these loops. The windows are described in
 `easeAngleStep(start, target)` returns the number of degrees to add per
 frame. For a distance `|target - start|` below 31 it returns 45, so the
 ease takes 4 frames. For a longer distance it returns 23 and the ease takes
-8 frames. Short moves are quick and long moves get more frames.
+8 frames.
 
 The step can be overridden. `easeStepOverrideSet(value)` stores a value and
 sets the flag `easeStepOverrideEnabled`, and from then on `easeAngleStep`
@@ -1780,7 +1773,7 @@ only placed here by the way the program was linked.
 | `src/main/TiVu0.c` | `tiVu0AssertUnreachable739` and `tiVu0AssertUnreachable758` call `assertFailed` with the file name `../TiVu0.euc.c`. `xacGetKeyOutTangentAngle` and `xacGetKeyInTangentAngle` read one value of an animation curve key by key type | [animation.md](animation.md) |
 | `src/main/xgl_matrix_axes.c`, `src/main/xgl_vu1_regs.c` | `xglVu1ReadFloatRegisters`, `xglVu1ReadIntegerRegisters` and `xglVu1ReadControlRegisters` | See below |
 
-The name `TiVu0` is worth a note. The original file `TiVu0.euc.c` was the
+The original file `TiVu0.euc.c` was the
 animation library's own VU0 file, and the `xglCur` functions and
 `tiVu0LoadIdentityMatrix` are very likely what it contained. Only the two
 assert stubs carry its name in the recovered source.

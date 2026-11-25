@@ -2,7 +2,7 @@
 
 Every 3D object of the game is a `.pxy` model file: the party members, the E.S. machines, the enemies, the rooms and streets of the maps, the treasure chests and the small models of the menus. Its colors come from a `.txy` texture file of the same name. A model holds data that is ready for the vector unit VU1. Its vertices are stored as VIF commands that the renderer sends to VU1 without changing them, and its materials are stored as lists of Graphics Synthesizer (GS) register values inside the same command stream. A texture file holds image uploads that are ready for the GS: rectangles of 32-bit pixels that land at fixed places of video memory, where the texture registers of the model read them as 8-bit, 4-bit or 32-bit textures with their palettes.
 
-The two files are tied together by video memory addresses, not by names or numbers. A material of the model says "read 8-bit texels at block `0x3800` with the palette at block `0x3810`", and the texture file of the same name is built so that its upload puts exactly those texels and that palette there. The library that draws both is the model library, described in [pxy](../libraries/pxy.md). The layout of video memory and the texture area are described in [Rendering](../architecture/rendering.md).
+The two files are tied together by video memory addresses, not by names or numbers. A material of the model says "read 8-bit texels at block `0x3800` with the palette at block `0x3810`", and the texture file of the same name is built so that its upload puts those texels and that palette there. The library that draws both is the model library, described in [pxy](../libraries/pxy.md). The layout of video memory and the texture area are described in [Rendering](../architecture/rendering.md).
 
 Two smaller formats share this page. A `.xtx` file is a list of plain image uploads for 2D screens: menu sheets, portraits, button pictures. A `.txd` file, despite its name, holds no pixels. It is a table of text strings that the menus read through `txdTableEntry`.
 
@@ -337,7 +337,7 @@ A part is the unit of drawing: one mesh with one layer and one matrix. The sourc
 | +0x40 | 16 | float[4] | `sphere` | Bounding sphere: center and radius |
 | +0x50 | 16 | float[4] | | A second vector of the same form. The code does not read it |
 
-Most meshes belong to one part. 3,156 of the 55,802 meshes are used by two parts and 49 by four parts, which is how a mesh is drawn in more than one layer or pass.
+Most meshes belong to one part. 3,156 of the 55,802 meshes are used by two parts and 49 by four parts, which presumably is how a mesh is drawn in more than one layer or pass.
 
 The part flags decide in which passes a part is drawn. Their effect in the code is listed in [pxy: Parts](../libraries/pxy.md#parts). The table gives the number of parts, out of 59,105, that have each bit.
 
@@ -687,7 +687,7 @@ Both models of a file use the same `.txy` file.
 | 0x1ac0 | 0x60 | Part 0: mesh 0, layer 0, geometry 0, flags 0 |
 | 0x1b20 | 0x10 | `WAT ` stub |
 
-The bounding sphere of the header is centered at (0, 0.297, 0) with the radius 0.319, and the box runs from (-0.204, 0.070, -0.093) to (0.204, 0.524, 0.093). The marker is 0.41 units wide. The character models are about 1.7 units tall, so one unit is a likely meter.
+The bounding sphere of the header is centered at (0, 0.297, 0) with the radius 0.319, and the box runs from (-0.204, 0.070, -0.093) to (0.204, 0.524, 0.093). The marker is 0.41 units wide. The character models are about 1.7 units tall, so one unit is probably a meter.
 
 The mesh stream starts at 0x600 with `STCYCL`, an unpack of 17 quadwords and `MSCNT`. This is the material batch. Its rows are the following.
 
@@ -775,7 +775,7 @@ A texture file has a header of 0x90 bytes, then one or more texture sets, then t
 
 The table of set offsets has room for 32 sets. The structure in the source declares 8, and the largest files (`model\map\E2_EVS02.txy` and `E2_EVS03.txy`) use 23. The first set always starts at 0x90.
 
-The `flags` word has one bit the code knows. When bit 31 is set, `nmlModelSetTexture` rewrites every byte from +0x10 up to `size` the first time the file is selected, and then clears the bit: a byte of 1 becomes 0xff, any other nonzero byte is decreased by one. No file on the disc has the bit, so this pass never runs on the shipped data. The same holds for the scramble bit of the model header.
+The code uses one bit of the `flags` word. When bit 31 is set, `nmlModelSetTexture` rewrites every byte from +0x10 up to `size` the first time the file is selected, and then clears the bit: a byte of 1 becomes 0xff, any other nonzero byte is decreased by one. No file on the disc has the bit, so this pass never runs on the shipped data. The same holds for the scramble bit of the model header.
 
 ```mermaid
 flowchart TD
@@ -909,7 +909,7 @@ flowchart LR
 
 ### Pixel formats, palettes and mipmaps
 
-Every upload is in the 32-bit format, whatever the format of the textures. The file holds the bytes of video memory as they must lie there, cut into bands of 32-bit pixels. A texture of 8 or 4 bits is then read from the same memory with its own format. This works because a GS page holds the same 8,192 bytes in every format: one page is 64 by 32 pixels of 32 bits, 128 by 64 pixels of 8 bits or 128 by 128 pixels of 4 bits. Inside a page the GS orders the blocks and the bytes differently for each format, so the pixels of the upload look scrambled when they are viewed as a 32-bit picture. To get a texture out of the file, a tool has to copy the bands into a model of GS memory block by block and read the texture back with the block and column order of its own format. A decode of `chaos00_face` done this way for this page gave a recognizable face, with some noise left that points at an error in the reader's palette order and not in the layout.
+Every upload is in the 32-bit format, whatever the format of the textures. The file holds the bytes of video memory as they must lie there, cut into bands of 32-bit pixels. A texture of 8 or 4 bits is then read from the same memory with its own format. This works because a GS page holds the same 8,192 bytes in every format: one page is 64 by 32 pixels of 32 bits, 128 by 64 pixels of 8 bits or 128 by 128 pixels of 4 bits. Inside a page the GS orders the blocks and the bytes differently for each format, so the pixels of the upload look scrambled when they are viewed as a 32-bit picture. To get a texture out of the file, a tool has to copy the bands into a model of GS memory block by block and read the texture back with the block and column order of its own format. A decode of `chaos00_face` done this way gave a recognizable face. The noise that remained points at an error in the reader's palette order and not in the layout.
 
 An 8-bit texture has a palette of 256 colors, stored as a square of 16 by 16 pixels of 32 bits, which is four blocks. A 4-bit texture has 16 colors in a rectangle of 8 by 2 pixels inside one block. The `TEX0` values select 32-bit palette entries in all but 895 batches, where the palette format field is 1. The palettes of a set lie in the uploaded area like the textures. In `chaos00.txy` they fill the right end of the third and fourth band, at x 192 to 255.
 
@@ -998,7 +998,7 @@ flowchart TD
     G --> C
 ```
 
-The files fall into a few shapes.
+The files fall into five shapes.
 
 | Shape | Files | Entries |
 | --- | --- | --- |

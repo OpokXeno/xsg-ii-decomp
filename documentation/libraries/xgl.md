@@ -12,8 +12,8 @@ each file's public declarations are in the header of the same name in
 `include/main/`. Both overlays call into it freely, because the library is
 part of the main executable `SLUS_208.92` and is always in memory.
 
-The most important thing to know about `xgl` in Xenosaga Episode II is how
-small its scheduling model is. The game runs on **one thread**. One call,
+The scheduling model of `xgl` in Xenosaga Episode II is small. The game runs on
+**one thread**. One call,
 `xglSleep()`, ends a frame: it sends the picture, serves the disc and updates
 the cameras, then returns to the caller. The section
 [Threads and the frame](#threads-and-the-frame) describes this in detail.
@@ -247,7 +247,8 @@ void xglSleep(void) {
 
 `xglCdControlThread` keeps the word "thread" in its name, but it is an
 ordinary function that returns after one step of work. The same is true for
-`xglRenderFrame` and `xglStudioUpdate`. Nothing runs in parallel with the
+`xglRenderFrame` and `xglStudioUpdate`. Apart from the interrupt handlers and
+the battle load thread described below, nothing runs in parallel with the
 game code.
 
 The sequence diagram below shows one frame from the point of view of a game
@@ -289,7 +290,7 @@ while (!xglCdSyncDone()) {   /* a file is still being read */
 }
 ```
 
-Three consequences shape the rest of the engine.
+Three consequences follow.
 
 - A loop that never calls `xglSleep()` freezes the picture, the file reads
   and the controller state. Long loaders therefore call it between steps, or
@@ -320,7 +321,7 @@ call is what keeps streamed sound running while the game thread is busy.
 [Frame pacing](#frame-pacing) explains the counters.
 
 The second is the set of interrupt and DMA handlers of `xgl_intc.c` and
-`xgl_dma_handler.c`. Each of them only increments a counter. They are listed
+`xgl_dma_handler.c`. Each of them increments a counter, and the VIF1 handler also times the frame. They are listed
 under [Interrupts](#interrupts).
 
 ### The load threads of the battle overlay
@@ -610,8 +611,7 @@ Everything the GS draws in a frame reaches it as one long DMA chain for the
 VIF1 channel. The chain is called the **packet**. It is built with the
 `sceVif1Pk*` functions of Sony's packet library, and `xgl` owns the object
 those functions work on, `XglPacket`. The whole path from the packet to the
-screen is described on [rendering.md](../architecture/rendering.md). This
-section covers the buffers and the helper functions.
+screen is described on [rendering.md](../architecture/rendering.md).
 
 ### Two buffers
 
@@ -728,7 +728,7 @@ to the packet as one direct block.
 | `xglPacketScratchAddDirect()` | Appends the batch to the packet as a VIF1 direct block |
 
 The render module builds the same kind of batch by hand in several
-functions. The pattern is always: tag `0x1000000000008000` with register
+functions. The pattern is: tag `0x1000000000008000` with register
 list `0xE` (A+D), then the register writes, then the loop count patch.
 
 The file also contains `xglClampInt(value, lower, upper)` and
@@ -1136,16 +1136,14 @@ studio record (0x3180 bytes)
 +0x2B80  cameras[7]
 ```
 
-The idea behind several studios is that different parts of the game can
-keep their own camera setup at the same time. The field, the cutscene
+Several studios let different parts of the game keep their own camera setup
+at the same time. The field, the cutscene
 player and the menus each prepare cameras, and switching between them is a
 change of one index.
 
 ### Current and active studio
 
-Two indices exist and they are not the same thing.
-
-The **current studio** is the pointer `pCurrentStudio`, set by
+Two separate indices select a studio. The **current studio** is the pointer `pCurrentStudio`, set by
 `xglStudioChange(index)`. All accessor functions work on it:
 `xglStudioGetCamera2(i)` returns camera `i`, `xglStudioGetCamera(&camera, i)`
 does the same through an output argument, and `xglStudioGetLight2()` returns
@@ -1841,8 +1839,7 @@ disk or on a development host. The module also reads streams, loads
 overlays and IOP modules, reads the clock and identifies the disc. The full
 description, with the archive directory format, packed files and the
 resource layer above, is on
-[files-and-resources.md](../architecture/files-and-resources.md). This
-section gives the parts that the rest of this page depends on.
+[files-and-resources.md](../architecture/files-and-resources.md).
 
 ### Start
 
@@ -1945,7 +1942,7 @@ succeeds and flushes the caches again. Only one overlay is in memory at a
 time, because both load at the same address: overlay 1 is the battle
 program and overlay 2 the title program. `xglCdInitial` sets
 `loaded_overlay` to 2 before any load, so the first call for overlay 2 in
-`main` loads nothing. That is correct, because the main executable carries
+`main` loads nothing. This works because the main executable carries
 a copy of overlay 2 as a section of its own at `0xA80000`. The title code
 is in memory from the first instruction, which is why `main` can call
 `BootDisplay` before the disc system is even started.
@@ -2098,8 +2095,7 @@ The font module draws text. Like everything else it is deferred: a print
 call only stores the string, and the render step turns the stored strings
 into textured sprites. The glyph tables, the control codes and the text
 objects built on top are described on
-[fonts-and-text.md](fonts-and-text.md). This section explains the part
-that belongs to the frame.
+[fonts-and-text.md](fonts-and-text.md).
 
 `xglFontInitial()` points the font state at a texture buffer of `0x78800`
 bytes, loads the font file with `xglFontLoad(1, ...)` and sets the
@@ -2245,7 +2241,7 @@ Fixed-width wrappers exist for 1, 2, 4, 8, 16 and 32 bits (`xglFlagsGet1`
 to `xglFlagsGet32`, `xglFlagsSet1` to `xglFlagsSet32`). The 64-bit variants
 make two 32-bit calls.
 
-The 32-bit width has a trap. The mask is computed with a 32-bit shift, and
+The 32-bit width does not work. The mask is computed with a 32-bit shift, and
 on this processor a shift by 32 is a shift by 0, so the mask
 `(1 << 32) - 1` is 0. `xglFlagsGet32` therefore always returns 0 and
 `xglFlagsSet32` writes nothing. The 64-bit functions inherit this.
@@ -2312,7 +2308,7 @@ each macroblock is 64 quadwords of 32-bit pixels.
 
 ### Playing a frame
 
-`xglMoviePlay(info)` decodes exactly one frame and returns 0, or 1 at the
+`xglMoviePlay(info)` decodes one frame and returns 0, or 1 at the
 end of the movie, or -1 on an error. The caller calls it once per displayed
 frame.
 
@@ -2486,7 +2482,7 @@ Files: `src/main/xgl_2.c`, `src/main/xgl_cur_matrix.c`,
 `src/main/xgl_matrix_axes.c`, `src/main/xgl_vu1_regs.c`
 
 The vector and matrix code of the library is described on
-[math.md](math.md). This overview lists what each file contributes.
+[math.md](math.md).
 
 | File | Contents |
 | --- | --- |
@@ -2544,8 +2540,8 @@ The remaining functions are 2D helpers.
 
 ## Who uses xgl
 
-Every part of the game uses the library. The table lists the main links
-between `xgl` and the systems described on the other pages.
+The table lists the main links between `xgl` and the systems described on
+the other pages.
 
 | System | What it uses |
 | --- | --- |

@@ -69,8 +69,8 @@ bytes (`002_milchia2nd.mid`). The longest stream is the cutscene track
 
 ## How the files work together
 
-A KORG bank is loaded into a numbered *bank slot* of the driver. The game
-never reads a bank file from the disc itself. `seBankLoadFile` in
+A KORG bank is loaded into a numbered *bank slot* of the driver. Apart from
+the battle overlay, the game does not read a bank file from the disc itself. `seBankLoadFile` in
 `src/main/se_bank_load.c` looks the `.vsf` up, takes its first sector and
 gives only that sector number to the driver (`korgEvagLoadVsfCdSector2`).
 It then does the same for the `.prj` (`korgEvagLoadPrjCdSector`) and, for a
@@ -78,7 +78,7 @@ song, `seBgmLoad` does it for the `.mid` (`korgEvagLoadSmfCdSector`). The
 driver gets no file length. All three formats are self-delimiting, which is
 what makes this possible: a `.vsf` states its sample count and its total
 data size in the header, a `.prj` is a list of chunks with sizes, and a MIDI
-file has its chunk lengths. The battle overlay is the one exception. It
+file has its chunk lengths. The battle overlay is the exception. It
 reads the two bank files into EE memory and hands the driver two pointers
 (`seBankLoadMemory`).
 
@@ -91,7 +91,7 @@ is loaded and starts a voice there when a note arrives.
 
 Sound effects use the same path without a MIDI file. The game sends a bank
 select, a program change to program 0 and a note-on as single MIDI messages
-(`seVoiceStart`), so "sound N of bank B" is simply note N of the bank in
+(`seVoiceStart`), so "sound N of bank B" is note N of the bank in
 slot B. The ADX streams stand apart. They need no bank and no sound memory,
 only one of the two ADX players of the game.
 
@@ -281,8 +281,7 @@ banks use higher rates for their instruments.
 
 The rows "within 60 Hz" and "other" are instrument samples that were tuned
 by changing their rate, for example `015_3syn3.wav` at 22,055 Hz and
-`harp.wav` at 44,052 Hz in `201_menu.vsf`. A few cents of tuning cost
-nothing this way.
+`harp.wav` at 44,052 Hz in `201_menu.vsf`.
 
 A block holds 28 sound samples, so a sample of `size` bytes lasts about
 `(size / 16 - 2) x 28 / rate` seconds. The longest single sample is
@@ -414,7 +413,7 @@ from the file name. Only 317 files carry their own file name. The song
 banks are called `<song>_vag` (`201_menu_vag`, cut to 16 bytes in
 `002_milchia2nd_v`), the system bank of battles `bts_se` is `battle_system`,
 Shion's battle voices `shion` are `sion_bat_se`. The footstep banks keep the
-name of the bank they were copied from, which shows how few real footstep
+name of the bank they were copied from, which suggests how few real footstep
 sets exist (see [Bank names](#bank-names)).
 
 ### Keys
@@ -501,7 +500,7 @@ A program is what a MIDI program change selects. It is 384 bytes.
 | `0x40` | 256 | u16[128] | `note_map` | Key index for each MIDI note 0 to 127. `0xFFFF` means the note is silent | every index is below `key_count` |
 | `0x140` | 64 | | | Zero | always zero |
 
-The note map is the heart of the format. There are four kinds on the disc.
+The note maps on the disc come in four kinds.
 
 | Kind | Programs | Map |
 | --- | --- | --- |
@@ -555,7 +554,7 @@ The size checks out: `0x40 + 14 × 48 + 384` is 1,120.
 
 A project and its bank are made together, and in 1,065 pairs the number of
 keys equals the number of samples. Nine pairs differ, and a few more
-disagree in their names. They show that the two files of a pair were
+disagree in their names. They suggest that the two files of a pair were
 sometimes saved at different times.
 
 - Eight song projects have more or fewer keys than the bank has samples
@@ -568,7 +567,7 @@ sometimes saved at different times.
 - `CF_VEC.prj` has 4 keys and `CF_VEC.vsf` has 5 samples, and the names do
   not line up: key 1 is called `-- no sample --` while sample 1 is
   `CF_VEC_01.wav`, and key 3 is called `CF_VEC_04.wav` while sample 3 is a
-  placeholder. The project is older or newer than the bank.
+  placeholder. This looks like a project saved at a different time from its bank.
 - In `CFS_SE.prj` key 16 is called `-- no sample --`, but sample 16 of
   `CFS_SE.vsf` is the recording `CFS_016.wav`. The key works, only its name
   is stale.
@@ -655,7 +654,7 @@ the sounds of one map. The area codes are the map codes of the game (`DYU`,
 `ELS`, `EXA` to `EXD`, `JSY`, `KML`, `KUK`, `MID`, `MIL`, `MOM`, `OLM`,
 `OMG`, `RAV`, `SUI`, `SYD`, `UMN`, `UZU`, `VEC`).
 
-The sample names in these banks are simply numbered, `KML00006.wav` or
+The sample names in these banks are numbered, `KML00006.wav` or
 `CF_EXD_08.wav`. All 140 looping samples outside the song banks are in
 these banks. They are the ambient loops that scripts start with the natives
 `bgmse` and `bgmsePos`. The smallest map banks have two samples, the
@@ -706,7 +705,7 @@ the `.prj` still says which one. All enemy footstep projects are called
 `fs_mons_d`, `fs_chara_a` to `fs_chara_d` or a variant of these: flying
 enemies, machines, monsters and human-shaped enemies in a few weight
 classes. The 140 projects called `fs_fly_a` are exactly the 140 empty enemy
-banks: an enemy that flies makes no steps. KOS-MOS and MOMO share all 14 of
+banks, which fits enemies that fly and make no steps. KOS-MOS and MOMO share all 14 of
 their banks, and Jin's two sets `jin` and `ji2` differ in 12 of 14.
 
 The sample names of the player sets show the working names of the
@@ -745,8 +744,9 @@ address in sound memory where the driver must put the bank, taken from
 `seBankAddressTable` in `src/main/res_get_path.c` for the field and from
 `handleAddressGet` in the battle overlay
 (see [Audio](../architecture/audio.md#6-sound-banks)). The sizes in the
-files confirm this reading: the room between two addresses is always just
-above the largest bank that goes there.
+files confirm this reading: the room between two addresses is just
+above the largest bank that goes there, except in the player footstep slots
+described below.
 
 | Slot | Address | Room | Largest bank for the slot | Its `total_size` | Fits |
 | --- | --- | --- | --- | --- | --- |
@@ -761,7 +761,7 @@ above the largest bank that goes there.
 The three largest slots are filled to 98 percent by their largest bank. The
 song banks in particular cluster just under the limit: 21 of the 31 songs
 have a `total_size` between 384,000 and 399,808 bytes. The composers were
-plainly given 400,000 bytes of sound memory for each song.
+apparently given 400,000 bytes of sound memory for each song.
 
 Slot 4 has no fixed address. `seBankSetName` loads slot 3 at `0xBE000` and
 then sets the address of slot 4 to `0xBE000` plus the *file size* of the
@@ -946,10 +946,10 @@ places, 101 to 111 of towns and ships, and 201 to 203 of menus.
 "Length" is the time to the end of the track at the file's tempo. A looping
 song repeats the part between its two loop marks.
 
-`203_game_over` shows how far the format can be stretched. Its MIDI file
-has three notes, one on each of three channels, and its bank is 393,552
-bytes. The song is three long recordings started together, a piece of
-recorded music played through the sample driver. `008_imaginary_territory`
+`203_game_over` uses the format for recorded music. Its MIDI file has three
+notes, one on each of three channels, and its bank is 393,552 bytes. The
+song is three long recordings started together and played through the
+sample driver. `008_imaginary_territory`
 and `111_moby-dick` work the same way in part: two or three channels and
 only 11 keys, with long loops doing most of the work.
 
@@ -1054,9 +1054,9 @@ battle music and the victory fanfare.
 | `bosslast.adx` | 194.1 s | 24.01 s | 191.78 s | `0x7D0` |
 | `fanfale01.adx` | 31.3 s | 22.14 s | 30.86 s | `0x220` |
 
-The odd header sizes of these six files have one purpose. The header is
-filled with zero bytes so that the frame where the loop starts lies exactly
-on a sector boundary of the disc. In `battle01.adx` the loop starts at
+The header of each of these six files is filled with zero bytes, which gives
+it an odd size, so that the frame where the loop starts lies exactly on a
+sector boundary of the disc. In `battle01.adx` the loop starts at
 sample 252,352, which is frame 7,886. With a header of `0x308` bytes that
 frame begins at file offset `0x308 + 7,886 × 36 = 284,672`, sector 139
 exactly. When the player jumps back at the end of the loop it can start
@@ -1162,7 +1162,7 @@ of them exist. The other 54 names have no file, for example `CF_EXC01` to
 `CF_EXC11`, `CF_JSY01` to `CF_JSY05` and `CF_OMG03`. One of the 54 is
 `MIL09`, written without the `CF_` prefix. For such a name `seBankLoadFile` gets an
 error from the file lookup and returns it. The slot stays empty and the
-scene simply has no map sounds of its own.
+scene has no map sounds of its own.
 
 The `enefoot` commands also name `bos002`, `bos019`, `bos020` and `bos021`,
 once each. No `fs_bos*` bank exists, so these bosses walk without
@@ -1185,7 +1185,7 @@ that no scene asks for.
 
 - The words at `0x10` and `0x14` of the `.vsf` header, the words at `0x00`,
   `0x04` and `0x10` of each sample record, and the 64 data bytes of every
-  placeholder are memory of the authoring tool. In 21 records the first two
+  placeholder are most likely memory of the authoring tool. In 21 records the first two
   words are the same pair of values (`0x77CF44FA`, `0x77D3A32A`), which
   look like addresses inside system libraries of a desktop computer.
 - Song banks keep keys that their song never plays. `001_milchia.prj` has
@@ -1194,8 +1194,8 @@ that no scene asks for.
   memory.
 - Three programs called `Init Program` and four keys called `Init Key` are entries the composer created and never filled in.
 - The track name of `008_imaginary_territory.mid` is `300_an_chloe`, and
-  that of `111_moby-dick.mid` is `111_an_chloe`. Both were made from the
-  same piece and renamed on the disc. The spellings `miltia` and `olmus`
+  that of `111_moby-dick.mid` is `111_an_chloe`. Both appear to come from the
+  same piece and to have been renamed on the disc. The spellings `miltia` and `olmus`
   inside `001`, `002`, `006` and `007` differ from the file names
   `milchia` and `ormus`.
 - The file name `fanfale01.adx` is a misspelling of "fanfare" that the code
@@ -1218,9 +1218,10 @@ of the file, whichever comes first.
 
 ## Source files
 
-The table lists the code that names, loads and plays the files described
-here. The driver that interprets `.vsf`, `.prj` and `.mid` is the module
+The driver that interprets `.vsf`, `.prj` and `.mid` is the module
 `KORGIVAG.IRX`, and the ADX decoder is CRI's library. Neither is game code.
+The game code that names, loads and plays the files is in the following
+files.
 
 | File | Role for these formats |
 | --- | --- |

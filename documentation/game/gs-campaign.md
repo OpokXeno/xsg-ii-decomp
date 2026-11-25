@@ -11,9 +11,7 @@ All three are driven by the field scripts. The engine only keeps their state
 and shows it. It stores one byte per quest, one byte per citizen, one byte per
 segment address and one integer for the remaining debt. Two full-screen pages
 of the main menu display the quests and the segment addresses, and a special
-form of the message window is the sell screen of the debt. This page describes
-those screens, the text files they read, the flags and their values, and the
-script natives that change them.
+form of the message window is the sell screen of the debt.
 
 [← Back to the overview](../README.md)
 
@@ -42,7 +40,7 @@ the campaigns themselves are in data files on the disc.
 
 Outside sources describe the debt as the debt of the Elsa's captain, tied to
 one of the campaigns, and name the people who collect it. Nothing of that is
-in the engine. The engine knows only the amount, the item tables that a script
+in the engine, which contains only the amount, the item tables that a script
 passes in, and the window.
 
 ## Files
@@ -189,7 +187,7 @@ loops on `xglCdServiceIfPending()`.
 The campaign page keeps the picture alive while it waits. Its
 `yg2PathWaitForLoad()` runs the actor update and draw (`XenoActorDoit`,
 `XenoActorDisp`) and yields with `xglSleep()` on every pass. The segment page
-simply spins on `xglCdServiceIfPending()`.
+spins on `xglCdServiceIfPending()`.
 
 Both pages also give a scratch block to the file layer with
 `cfeFileTempInit`: 0x30000 bytes for the campaign page and 0x60000 bytes for
@@ -204,7 +202,7 @@ text files in the directory `iwase\`. They share one format and one reader,
 A record is a sequence of lines. Each line starts with a tag, a colon and a
 quoted string, for example `Subject:"..."`. The loader knows the order of the
 tags and reads the fields one after the other. It never looks for the end of
-a record. It simply reads the next expected tag from where the previous field
+a record. It reads the next expected tag from where the previous field
 ended. A file must therefore list every record in order and every field of a
 record in the order the loader asks for.
 
@@ -249,7 +247,7 @@ flowchart TD
 
 The files on the discs are Shift-JIS text with CR LF line ends and tabs. The
 reader drops escapes it does not know, and the English files rely on that:
-they write `\(` and `\)` in a few places, and those parentheses are simply not
+they write `\(` and `\)` in a few places, and those parentheses are not
 shown. Next to the three files the discs also hold Japanese twins,
 `QuestMes2.txt`, `Citizen2.txt` and `Treasure2.txt`, which nothing reads. The
 line syntax and the counts are given in
@@ -409,7 +407,7 @@ is placed in `src/main/ysegf.c`, calls both.
 A new game calls `yg2PathResetAll()` and then `msgBalanceReset()` from
 `TitleGameInit` in `src/ov02/title_game_init.c`. The start of a play session
 in `src/main/game_data.c` calls `yg2PathResetAll()` again before it reads a
-save image, so a loaded game never inherits flags from a session before it.
+save image, so a loaded game does not inherit flags from an earlier session.
 
 `saveWriteImage` in `src/main/pt_member.c` copies the three flag arrays into
 `SaveData.questFlags` (offset 0x4E80, 0x24 bytes), `SaveData.citizenFlags`
@@ -509,9 +507,8 @@ Each pass of the loop in `yg2PathRun()` is one frame:
 8. `pxyRequestOverlayPass()`, `bgLayerClearAllFlags()`, `XenoActorDoit()`,
    `XenoActorDisp()` and `xglSleep()` finish the frame.
 
-The 2D part of the page is not drawn by the loop. It is drawn by the render
-callback `yg2PathDrawFrame`, which calls `yg2PathDraw()` and then
-`gifStateSuppressDrawHook()`.
+The render callback `yg2PathDrawFrame` draws the 2D part of the page. It
+calls `yg2PathDraw()` and then `gifStateSuppressDrawHook()`.
 
 On exit, `yg2PathUnload()` releases the actor, forgets the two picture
 buffers, rewinds the CD buffer, switches camera 1 off and restores the
@@ -1029,7 +1026,7 @@ The rest of the card depends on the same three facts:
 
 The name of a treasure is therefore hidden until the party has taken it. The
 three status cells are sprites, so their wording is not in the code. They
-stand for the three stages opened, in progress and unknown.
+most likely stand for the three stages opened, in progress and unknown.
 
 ```mermaid
 flowchart TD
@@ -1353,7 +1350,7 @@ Some rules follow from this order:
   the number on screen has moved.
 - While the number runs down, the pad does nothing except that CIRCLE
   completes the run. At 100 per frame, an item worth 500,000 would take
-  5,000 frames to count down, so the skip matters.
+  5,000 frames to count down if the run could not be skipped.
 - The debt cannot go below zero. A price larger than the remaining debt sets
   the target to 0, and the surplus is lost.
 - `msgBalance` is written only when the window has closed. The saved debt is
@@ -1410,8 +1407,7 @@ registration tables point to.
 ## The drawing helpers of `msg_text_draw.c`
 
 `src/main/msg_text_draw.c` is the text drawing file of the message system. Only a
-part of it belongs to the debt. The table lists all of its groups, with the
-page that explains how each is used.
+part of it belongs to the debt. The table lists all of its groups with their use.
 
 | Group | Functions | Use |
 | --- | --- | --- |

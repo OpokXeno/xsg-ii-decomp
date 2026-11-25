@@ -52,7 +52,7 @@ described at the end.
 | `include/ov01/m_ef.h` | `MEfPathCurveObject` and the helper prototypes of `m_ef.c` |
 | `include/ov01/m_ef_path.h` | `MEfPathCurve` and the curve functions |
 
-## How the parts fit together
+## Systems involved
 
 Three systems take part in a battle effect. The battle code in OV01 decides
 that an attack happens and asks for an effect by number. The effect system sef
@@ -248,8 +248,8 @@ attack, so auras do not cover the technique.
 An attach point is a node of the actor's motion package. The effect system
 keeps the matrices of nodes 0 to 31 of each actor (see
 [the actor entry table in sef](../libraries/sef.md)). How the row columns are
-decoded into parts is described on the [sdv](../libraries/sdv.md) page. Two
-results matter here. A row whose owner column names the source fills
+decoded into parts is described on the [sdv](../libraries/sdv.md) page. A row
+whose owner column names the source fills
 `ownerPart` and leaves `link` empty. A row whose owner column names a link
 actor fills `link` and `linkPart` and leaves `ownerPart` 0. Each family reads
 either the owner pair or the link pair as its starting point, so a row must use
@@ -365,7 +365,7 @@ called when a battle scene is initialised. It starts sef in battle mode
 counter, seeds the `MMath` random generator with 0 and calls `MSeObjInit`.
 `ov01SceneSystemsShutdown` runs when the scene is released. It calls
 `MSeObjShutdown` and `sefDestroyEffect`. Objects that are still alive at that
-point are simply dropped with the pool.
+point are dropped with the pool.
 
 ## Object lifecycle and frame timing
 
@@ -505,7 +505,7 @@ frame.
 The only caller of `ov01EffectPauseSet` is the battle scene loop
 `ov01SceneLoop` in `src/ov01/scene.c`, and it always passes 0, directly before
 `sefExecEffect`. In the game as shipped the pause value is thus always 0 and
-the function acts as the frame tick of the scene. The scene loop skips this
+the function is the frame tick of the scene. The scene loop skips this
 whole block while its wait hook `pauseProc` reports a wait, but `pauseProc`
 always returns 0.
 
@@ -963,7 +963,7 @@ Each frame runs like this:
   0x80 in the middle and 0x70 for the oldest.
 - `MEfAdvanceTepodon` (mode 3) steps the counter and the two positions and
   frees the object after 38 frames, nine frames after the flight ends, which is
-  exactly the time the last smoke trail needs to age out.
+  the time the last smoke trail needs to age out.
 
 ```mermaid
 flowchart TD
@@ -1182,7 +1182,7 @@ missile and puts two new ones at ±0.018 units beside the missile
 (`mefStencilEdgeOffsets`). `MEfAdvanceMissileTrail` then moves every missile
 that is still above the height 0.02 by 0.8 units along its own z axis
 (`mefStencilDrift`) and rolls it by its rate. A missile that reaches the ground
-simply stops there. `MEfDrawTrailMissiles` submits `missile.pxy` five times
+stops there. `MEfDrawTrailMissiles` submits `missile.pxy` five times
 with the blend value 0x44 (`mefStencilAlphaB`), and `MEfDrawTrailStrips` draws
 the five trails with the same colour and 65 percent fade as the sway. From
 frame 61 the opacity of the models falls to 80 percent per frame, and the
@@ -1281,7 +1281,7 @@ that field. The details are in
 
 For `MSe` objects this means: an impact object, for example a spiral around
 the target, can be bound to the moment of the hit, and it appears only when
-the attack actually has a result. A missed attack (hit kind `HIT_KIND_NONE`)
+the attack has a result. A missed attack (hit kind `HIT_KIND_NONE`)
 plays the launch part of its effect but none of the waiting rows. Effects
 started by `unitEffectStart` or by the script natives leave `hitMode` 0, so
 their waiting rows never fire.
@@ -1305,7 +1305,7 @@ Many more bits of the entry flags drive scene actions of an attack
 (`scenarioMtd`): showing and hiding weapons and parts, playing the action
 sound, sending script events. They are described in [Battle](battle.md).
 
-### What the attack event does each frame
+### Per-frame work of the attack event
 
 After its first call, `eventAttackRun` runs every frame until the effect is
 over. For an ordinary action it calls `attackHitsShow(entry, command)` and then
@@ -1333,8 +1333,8 @@ effect can thus pop the number several times.
 `attackEffectsFinished` asks `sefIsFinishEffect` whether any record of the
 technique's effect key is still alive. When all actions report finished,
 `eventAttackRun` clears the hit flags of the targets, sends their script
-messages and calls `attackHitApply` for each hit. Only there are HP, EP and
-statuses really changed (see [Battle](battle.md)). The numbers on screen are
+messages and calls `attackHitApply` for each hit. HP, EP and statuses change only
+there (see [Battle](battle.md)). The numbers on screen are
 shown at the moment of impact, and the values behind them are applied when the
 effect has ended.
 
@@ -1468,7 +1468,7 @@ tasks are described in full in [Battle engine](battle-engine.md).
 - The pool holds 127 objects. Types 1 and 9 take eight per row, so a script
   with several such rows in a short time can fill it. `MSeFire` then prints a
   warning and the remaining objects of the row are missing.
-- `MSeFire` trusts the type of the row. A type of 14 or 15 reads a spawn count
+- `MSeFire` does not validate the type of the row. A type of 14 or 15 reads a spawn count
   of 0 and does nothing.
 - All objects build their packets in the scratchpad. The `capacity` of 0x400
   that `MGsGPInit` stores is not enforced by any function.

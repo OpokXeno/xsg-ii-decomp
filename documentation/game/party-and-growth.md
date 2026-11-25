@@ -1,21 +1,21 @@
 # Party and growth
 
 The party of Xenosaga Episode II is managed by a small system whose functions
-all start with `pt`. It knows the seven playable characters and the three E.S.
+all start with `pt`. It covers the seven playable characters and the three E.S.
 (the mechas the characters ride), keeps them in ten slots, decides who walks on
 the map, who fights and who waits in reserve, and pairs each E.S. with a main
 pilot and a co-pilot. Scripts change the party through a handful of natives
 (`ptJoin`, `ptLeave`, `ptChangeMode` and others), and the main menu changes it
 through the Party and E.S. screens.
 
-Growth is the second subject of this page. Every unit has a parameter block
+The same units also carry growth data. Every unit has a parameter block
 that holds its hit points, ether points, level and six combat parameters. A
 second record holds its experience, its Skill Points and its Class Points, and
 the bits that say which skills, ethers and Double Techs it has learned. Battles
 pay experience and points into these records, levels raise the parameters along
 a growth curve, and the skill board of the main menu turns points into skills.
-The inventory (four boxes of item counts) and the rules that decide which item
-can be used on whom complete the picture.
+The page also covers the inventory (four boxes of item counts) and the rules
+that decide which item can be used on whom.
 
 The party code lives in the main executable (`src/main/`). The parameter
 blocks, the tables of `bat.dat` and the stat calculation live in overlay OV01
@@ -93,7 +93,7 @@ them are copied into the save image by `saveWriteImage` and back by
 `ptMemberRecords` (`src/main/save_party_init.c`) is an array of ten
 `PartyMember` records, one per member of the table above. A record is only four
 words. It holds the id and three pointers to the places where the member's data
-really lives. `ptReset` rebuilds the ten records every time the party is reset.
+lives. `ptReset` rebuilds the ten records every time the party is reset.
 
 | Offset | Type | Name | Meaning |
 | --- | --- | --- | --- |
@@ -192,8 +192,8 @@ it, and the menus always read it through a computed copy (see
 The first `0x5C` bytes of a block have the same layout as a unit record of
 `bat.dat`. `battleEntryLoad(entry, key)` clears a block, copies those `0x5C`
 bytes from `batUnitRecordGet(key)`, sets `hp` and `ep` to the caps and stores
-the key. This is how every unit, party member or enemy, gets its starting
-parameters.
+the key. Every unit, party member or enemy, gets its starting parameters this
+way.
 
 The diagram shows how the records hang together for one member.
 
@@ -371,8 +371,7 @@ and is also used directly to change seats.
 
 `ptSetCurrentSlot(slot)` makes an occupied slot the current one. It writes
 `backIndex` for a back slot and `frontIndex` for a front slot.
-`ptSelectMember(id)` does the same by id. `ptPlaceMember(id)` is the strongest
-form: it adds the member if needed, switches to the right mode (split for an
+`ptSelectMember(id)` does the same by id. `ptPlaceMember(id)` does the most: it adds the member if needed, switches to the right mode (split for an
 E.S., on foot for a character), swaps the member into the first slot of its
 group, makes that slot current and reloads the models. No other file of the
 recovered source calls it.
@@ -406,7 +405,8 @@ zero it reads the two-bit script flag `0x1D6` and teaches Shion (unit 3) one of
 the ethers `0x37`, `0x38` or `0x39` for the values 1, 2 and 3. This is one of a
 group of four two-bit flags (`0x1DE`, `0x1E1`, `0x1D6`, `0x1DB`) that
 `ptFlagCombinationIndex` looks up in `flagCombinationTable`, a list of the 81
-combinations of three values in four positions, returning the 1-based row. The
+combinations of three values in four positions. The function returns the
+1-based row. The
 ethers `0x34` to `0x39` are the six extra ethers that only Shion can hold (see
 [Extra entries](#extra-entries)). A likely reading is that the four flags are
 the four parts of a robot built in a side quest and that the ether Shion gets
@@ -535,8 +535,7 @@ bits from its main pilot: every learned skill of the pilot whose skill record
 has the bits `0x8000` and `0x2000` in `slotFlags` is copied to the E.S., the
 pilot's four equipped skills are copied when their record has bit `0x8000`,
 and for unit 12 only, every learned ether of the pilot whose ether record has
-flag `0x4000` is copied too. In short, an E.S. fights with the skills of its
-pilot that are marked as valid for an E.S.
+flag `0x4000` is copied too.
 
 The co-pilot decides which special attacks the E.S. can use. The menu lists
 them from `attackRecordTable` (88 `LookupRecord` entries, texts from
@@ -720,7 +719,7 @@ way round compared with the tables they index.
 | `dataEtherLearnSet`, `dataEtherLearnGet`, `dataEtherLearnClear` | `flagBits` (`slotFlagSet`, `slotFlagTest`, `slotFlagClear`) | `skillRecordGet` | Learned **skills** |
 | `dataSkillLearnSet`, `dataSkillLearnGet` | `codeBits` (`slotCodeSet`, `slotCodeTest`) | `etherRecordGet` | Learned **ethers** |
 
-The evidence is consistent. The debug menu's `LEARN SKILL` row reads and writes
+The debug menu's `LEARN SKILL` row reads and writes
 through `dataEtherLearnGet` and `dataEtherLearnSet` (`unitLearnMaskGet`,
 `unitLearnMaskSet` in `src/ov01/debug_entry.c`). Its `EQUIP SKILL` row edits
 `effectCode`, whose values `calcSkillInit` looks up with `skillRecordGet`.
@@ -730,7 +729,7 @@ which is what casting an ether does. This page says "skill" for the status
 table and "ether" for the lookup table, and keeps the function names as they
 are in the source.
 
-The debug menu also shows the scale of things. `LEARN ALL`
+The debug menu's `LEARN ALL`
 (`configLearnAllApply`) sets ethers 1 to 59 for units 1 to 10, sets all 16
 Double Tech bits, puts 99 of each item 1 to 40 into boxes 1 and 2, and sets
 mark 4 of KOS-MOS.
@@ -843,8 +842,8 @@ battle ends.
 | `calcAccEquipOrg(key, slot, itemId)` | Writes one of the four `equipId` slots |
 | `battleSlotMarkSet`, `battleSlotMarkTest`, `battleSlotMarkClear` | The 21 marks of a unit |
 
-The marks are a third bit set next to skills and ethers. The owned code shows
-three uses: KOS-MOS starts with marks 1 to 3, the script native `Item` can set
+The marks are a third bit set next to skills and ethers. The owned code uses
+marks in three places: KOS-MOS starts with marks 1 to 3, the script native `Item` can set
 a mark of KOS-MOS (kind 7), and mark 4 of KOS-MOS adds one row to her command
 page (`selectionMemberCapacity`). A likely reading is that marks are attacks a
 unit gains through story events instead of the skill board.
@@ -912,7 +911,7 @@ The debug menu's `LV UP` row shows the same machinery from the other side.
 `unitSetLevel(key, level)` resets the growth values and the eight parameters
 to the `bat.dat` record, then calls `unitGrowthStep` once per level up to the
 requested one, refills hit points and ether points, and reloads the
-countdown. A unit's parameters at any level are therefore fully determined by
+countdown. A unit's parameters at any level are therefore determined by
 its `bat.dat` record and its growth record.
 
 ## Skills
@@ -1128,7 +1127,7 @@ optional message flag.
 | 7 | `battleSlotMarkSet(2, target)`: sets a mark of KOS-MOS | 0 |
 | 8 | `dataEtherLearnSet(target, 63)`: teaches unit `target` skill `0x3F` | 0 |
 
-Kinds 3 and 4 are crossed on purpose in the code: kind 3 addresses box 4 and
+Kinds 3 and 4 are crossed in the code: kind 3 addresses box 4 and
 kind 4 box 3. Items are added one at a time, so the limit of 99 holds.
 
 When the message flag is 1 the native also announces the item. It writes the
@@ -1245,8 +1244,7 @@ plus three for KOS-MOS and one more when her mark 4 is set.
 A battle pays in two stages. During the fight, every defeated enemy adds its
 reward to a running total. After the fight, the result screen splits the total
 among the party and applies it. The screen itself (panels, fonts, layout) is
-described in [main menu](main-menu.md#the-battle-result-screen). This section
-covers what is awarded and when.
+described in [main menu](main-menu.md#the-battle-result-screen).
 
 ### Collecting rewards
 
@@ -1470,7 +1468,7 @@ the menu closes. The three `PLAYER` rows are copied from and to
 `src/ov01/data_unit_org_get.c` keeps its name from an earlier game, but in
 this game it holds no unit data. It contains the heap that OV01 uses for
 battle resources and two wrappers for file reads. Both are covered in depth
-in [battle engine](battle-engine.md). In short:
+in [battle engine](battle-engine.md) and summarised here:
 
 - `ov01HeapInit()` reserves `0xA00000` bytes (10 MiB) from the resource work
   area and makes it one free block. Every block has a `0x40`-byte header with

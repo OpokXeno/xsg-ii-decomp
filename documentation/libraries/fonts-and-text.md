@@ -81,9 +81,8 @@ The font object layer works beside this path. Its `fontObjDraw` writes GS
 registers directly into the packet stream at the moment it is called. A
 window therefore draws its frame cells first, then queues its text, and the
 text appears on top when the queue is flushed. The two systems share video
-memory, which has one important effect that is explained in
-[Textures and slots](#textures-and-slots): the font texture is sent again at
-the start of every flush.
+memory, so the font texture is sent again at the start of every flush (see
+[Textures and slots](#textures-and-slots)).
 
 ```mermaid
 flowchart TB
@@ -169,7 +168,7 @@ gives it the code `0xA9xx` with `xx = byte + 0x80` (the sum wraps to 0x00 to
 0x7F), and the glyph lookup turns row 0xA9 into glyph index `256 + xx`. The
 bytes 0x80 to 0xFF therefore select the glyphs 256 to 383 directly. These are
 the same glyph positions that the kana rows map to. The font files of this
-release are named `font0.us` and `font1.us`, and their pictures confirm what the names suggest: glyphs 256 to 383
+release are named `font0.us` and `font1.us`. Their pictures show that glyphs 256 to 383
 hold the upper half of the Windows-1252 character set, in code order, in
 place of kana. The text of the game does not use this single-byte path,
 though. It writes its few accented characters as two-byte codes of the
@@ -229,8 +228,8 @@ punctuation of row 0xA1.
 | `}` | `A1D1` | `~` | `A1C1` | 0x7F | `A1A1` |
 
 The semicolon converts to `A1A8`. The function also receives the address of
-the text pointer but never moves it, so one ASCII byte always gives exactly
-one character. Letters outside ASCII are written as single bytes from 0x80
+the text pointer but never moves it, so one ASCII byte gives one
+character. Letters outside ASCII are written as single bytes from 0x80
 up, as described above.
 
 ### Shift-JIS input and string helpers
@@ -655,7 +654,7 @@ through `xglFontGetSPcodeSize(code, text)`. Two entries are 255, which means
 
 The draw loop has an empty case for the unused codes 20, 26 and 28 to 31
 that does not step over the byte. A string that reached the flush with one
-of them would never finish, so no layer emits them.
+of them would never finish, so presumably no layer emits them.
 
 ### Style codes in practice
 
@@ -1117,9 +1116,9 @@ background and for the highlight bar of the selected line.
 ### Textures and slots
 
 The pictures of the font object layer come from eleven texture files in the
-directory `yosikawa\`. A file is not loaded into its own buffer. It is
-assigned to one of six **slots**, and several files share a slot, so only
-some combinations can be in memory together.
+directory `yosikawa\`. Each file is assigned to one of six **slots**
+instead of getting its own buffer, and several files share a slot, so only some combinations can be in memory
+together.
 
 | Texture | File | Slot | Cells | Likely use |
 | --- | --- | --- | --- | --- |
@@ -1175,10 +1174,10 @@ video memory at a time, and the variable `fontObjBoundSlot` remembers which.
 
 Block 0x3C00 is also where the font module keeps its colour tables, with
 the glyph texture right behind at 0x3C20. A font object texture and the
-glyph texture therefore overwrite each other. Both sides are built for
+glyph texture therefore overwrite each other. Both sides account for
 this. The font module sends its image again at the start of every flush.
-The font object side calls `fontObjResetState()`, which forgets the bound
-texture, so that the next cell from a secondary texture uploads it again.
+The font object side calls `fontObjResetState()`, which clears its record of the
+bound texture, so that the next cell from a secondary texture uploads it again.
 This is the reason for the pattern `xglFontFlush(); fontObjResetAndBuild();`
 that appears throughout the menu code: flush the text queued so far, then
 restore the base sheet and forget the secondary one.
@@ -1360,8 +1359,7 @@ key press. Setting `step` to 100 reveals the rest of the page at once.
 
 The first is a pool of four **cursor buffers** of 0xD8 bytes, the talk
 window records. Their behaviour belongs to
-[ui-windows.md](ui-windows.md). This page only notes how they use the font
-layer: `cursorBufferInitEntry` gives each a box at (16, 352) of 480 by 80
+[ui-windows.md](ui-windows.md). In the font layer, `cursorBufferInitEntry` gives each a box at (16, 352) of 480 by 80
 with the key `0xFFFFF0`, a line step of 0x18 and three visible lines.
 `cursorBufferUpdateEntry` scrolls the text track up by one line step for
 every revealed line beyond the visible ones and then draws the entry like a
@@ -1546,7 +1544,7 @@ controller. The help texts of the game use `&03` where a press confirms
 ("Press &03 for details") and `&04` where it cancels ("Press &04 to go
 back"), and the windows of this game confirm with Circle. `&03` is
 therefore the Circle picture and `&04` the Cross picture. The pictures
-in `omiya\botan.xtx` settle the other two: `&01` is Square and `&02` is
+in `omiya\botan.xtx` show the other two: `&01` is Square and `&02` is
 Triangle.
 
 ## The battle text layer
@@ -1556,8 +1554,7 @@ of the test menus: the one-line text window, up to four text entries, two
 choice menus, and the ANALYZE panel. `textUpdate()` advances them once per
 frame and queues `textDrawAll` as a draw callback. The battle scene loop in
 `src/ov01/scene.c` calls it. The windows themselves belong to
-[battle-engine.md](../game/battle-engine.md). This section covers the text
-side.
+[battle-engine.md](../game/battle-engine.md).
 
 ### textDrawString and its icon codes
 
@@ -1745,8 +1742,8 @@ sequenceDiagram
     D->>D: draw the Circle picture of botan.xtx in the gap
 ```
 
-Two more markers of message text are handled by the message window code
-and are listed here for completeness. A message that starts with
+Two more markers of message text are handled by the message window code.
+A message that starts with
 `[name]` names its speaker. `textTagBody` and `textSkipBracketTag` in
 `src/main/msg_text_draw.c` return the name and the text after the closing
 bracket, and `msgEntryFeedText` stores the name as the speaker of the text
@@ -1761,7 +1758,7 @@ messages in [events.md](../scripting/events.md).
 A **text slot** is a message window slot in the state
 `MSG_SLOT_TYPE_TEXT`. The slot system, its other states and the window
 frames are the subject of [ui-windows.md](ui-windows.md). The two files
-below hold the part that drives the text.
+below hold the code that drives the text.
 
 `src/main/interp_text.c` has three setters that act only on a text slot.
 `interpSetTextArg(slot, index, value)` stores one of ten number arguments
@@ -1826,8 +1823,7 @@ find a tagged, quoted text before it converts its characters with
 ## All escapes at a glance
 
 The same string can pass through several layers, and each layer consumes
-its own markers. The table lists every marker, the layer that reads it, and
-the function.
+its own markers, as this table shows.
 
 | Marker | Read by | Function | Effect |
 | --- | --- | --- | --- |
@@ -1844,7 +1840,6 @@ the function.
 | `[name]` at the start | message windows | `textTagBody`, `textSkipBracketTag` | speaker name |
 | `%d` in a message | message windows | `textFormatWrapped`, `fontPrintIntRow` | number argument |
 
-Code 7 has a special place in this list. It does nothing in the font
-module, and that is exactly its use: every layer that removes a marker of
-two bytes and needs only one writes 7 into the spare byte, so the string
-keeps its length and can be restored or reused.
+Code 7 does nothing in the font module. Every layer that removes a marker of two bytes and needs only one
+writes 7 into the spare byte, so the string keeps its length and can be
+restored or reused.

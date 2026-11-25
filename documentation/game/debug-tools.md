@@ -46,7 +46,7 @@ that returns to the title screen.
 | `src/main/xgl_font.c` | `xglFontDebugPrintf`, `xglFontDebugHex` and the flag that silences them |
 | `src/ov02/logo.c` | The developer launcher table, stored behind a logo packet |
 
-## 1. Why the debug output is invisible
+## 1. The debug print gate
 
 Almost every debug screen writes its text with `xglFontDebugPrintf` or
 `xglFontDebugHex` in `src/main/xgl_font.c`. The source holds 213 calls of
@@ -108,7 +108,7 @@ Other debug output goes to places a player never sees:
   on the host PC.
 - `LOG` in `src/main/sef_print.c` is an empty function. The light set dump in
   `src/main/sv_scene_flags.c` and three places in `src/main/sef.c` still call
-  it with a vector and a format, and nothing happens.
+  it with a vector and a format, and each call does nothing.
 - `tracePrint` in the same file formats a line into a 256-byte buffer and
   prints it. Nothing calls it.
 - `GameSnapShotCheck` in `src/main/game_snap_shot.c` is empty (section 10).
@@ -139,8 +139,7 @@ executable, OV01 or OV02 calls or stores the entry.
 | Snapshots | `GameSnapShotExecute`, `GameSnapShotSave`, `GameSnapShotSaveFile` | no caller |
 | Assertions | `assertFailed` | yes, 227 checks stay active (section 11) |
 
-The control flow of the program is simple. `main()` in
-`src/main/control_entry.c` loads OV02 and calls `Title()`. The value that
+`main()` in `src/main/control_entry.c` loads OV02 and calls `Title()`. The value that
 `Title()` returns names an overlay in its top byte and a function address in
 its low 24 bits. `main()` loads that overlay and calls the function, and when
 the function returns the title screen runs again (see
@@ -440,7 +439,7 @@ stateDiagram-v2
 ### `CdSlotTest` (RESOURCE)
 
 The page titled リソーステスト ("resource test") shows the table of resource
-blocks, `gameResBlockTable`, which is the heart of the resource system described
+blocks, `gameResBlockTable`, the central table of the resource system described
 in [files-and-resources.md](../architecture/files-and-resources.md). It starts
 the resource system on the `0x01000000` area, initialises the player slots and
 selects slot 1. A star moves along the top line as a sign that the loop is
@@ -687,7 +686,7 @@ flowchart TD
 cursor as the buffer, advances the cursor by the size rounded up to 16 bytes
 and reads the file with `xglDebFileRead`. A null buffer raises the assertion
 `pData` at line 95 of `../test.euc.c`. `testHeapSetCursor` and `testHeapAlloc`
-are a second bump allocator with a private cursor, and nothing calls them.
+are a second bump allocator with a private cursor. No function calls them.
 
 In the release both host file functions are stubs (section 9). The size comes
 back as -1, `testLoadFile` returns 0, and the scene that asked for the file
@@ -879,7 +878,7 @@ HEAD DUMP <heap> from <file> <line>
 The dump runs automatically when an allocation does not fit ("too big size
 (%d) of allocation") and when a block is freed twice ("%p is already free at
 %s,%d (MAYBE allocated at %s,%d !?)"). `RgHeapDumpById` and `RgHeapDumpBlock`
-print one heap or one block header on request, and nothing calls them. A heap
+print one heap or one block header on request. No function calls them. A heap
 assertion (`_Error`) prints `-------- Heap Assert`, the failed expression with
 file and line, the heap dump, and then loops forever.
 
@@ -974,7 +973,7 @@ in `src/main/game_data.c` measures `DispMapObject`, `sefExecEffect`,
 `src/main/nml_model_set.c` measures itself under the name `pxyFlush`. At the
 end of `pxyFlush` the entries are drawn when `pxyProfileDrawFlag` is not 0 and
 then cleared. The flag starts as 0 and the only assignment in the source
-stores 0, so the game measures five sections every frame and never shows them.
+stores 0, so the game measures five sections every frame and no code path displays them.
 
 ```mermaid
 sequenceDiagram
@@ -1266,7 +1265,7 @@ described in [field.md](field.md).
 The test programs use a shorter chord of their own, SELECT held with START
 pressed, as the way out of every page.
 
-## 12. What the leftovers reveal
+## 12. Traces of the development
 
 ### Programmers and their folders
 
@@ -1285,7 +1284,7 @@ the disc unchanged. The counts are path strings in the source.
 | `omiya` | Omiya | 2 paths | talk window textures |
 | `ytachi`, `itai` | unknown | `YtachiTest`, `ItaiTest` | no folder in the code |
 
-The files tell who owned what. Yajima's tests cover system services: fonts,
+The names above show who owned what. Yajima's tests cover system services: fonts,
 pads, memory cards, resources, movies and sound. Yoshikawa's test covers menus
 and windows, Yamamoto's the battle system. The `Ti` file prefix of the
 animation library and the `iwase` test scenes point to one more author.
@@ -1335,19 +1334,19 @@ the loader, the heap and the hooks into the window system.
 
 Japanese releases use product codes that start with `SLPS`. The test saves
 use the placeholder codes `BISLPS-99999` (dummy data) and `BISLPS-00000`
-(network settings of a debug station), which shows that these tools were
+(network settings of a debug station), which suggests that these tools were
 written for the Japanese version and kept through localisation. The movie
 list in `x2u` is the one visible adjustment for the North American version.
 
 All menu labels of the tests that the programmers wrote for themselves are
 Japanese or short English keywords, and the kanji check and the half-width
 glyph table of the font test deal only with Japanese text. The shipped game
-uses a language code for its script files (`cf\xx\`), so the tools predate the
+uses a language code for its script files (`cf\xx\`), so the tools probably predate the
 language handling as well.
 
 The test programs follow one method. Each programmer had an entry that started
 straight from the title screen, set up only the systems needed and tested one
 feature in a loop: a font, a pad, a card, a movie, a window, a battle. The
-battle test bench with its think number, monster set and cheats let designers
+battle test bench with its think number, monster set and cheats probably let designers
 tune enemies without playing the story, and the heap windows and the profiler
-watched memory and time while they did so.
+were meant to watch memory and time while they did so.
